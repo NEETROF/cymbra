@@ -1,0 +1,20 @@
+{
+  "about": "Findings older than the component checks. It can only shrink: dart run cymbra_lints:component_check --update",
+  "direct_styling": {
+    "lib/screens/auth/auth_scaffold.dart": 2,
+    "lib/screens/auth/handle_onboarding_screen.dart": 5,
+    "lib/screens/auth/session_gate.dart": 1,
+    "lib/screens/drum_calibration_screen.dart": 1,
+    "lib/screens/midi_monitor_screen.dart": 2,
+    "lib/screens/update_required_screen.dart": 1,
+    "lib/widgets/app_snackbar.dart": 4,
+    "lib/widgets/catalog_unlock_sheet.dart": 5,
+    "lib/widgets/coach_mark.dart": 4,
+    "lib/widgets/language_selector.dart": 4,
+    "lib/widgets/notice_callout.dart": 9,
+    "lib/widgets/reward_celebration.dart": 6,
+    "lib/widgets/score_propose_sheet.dart": 5,
+    "lib/widgets/setting_option_row.dart": 3
+  },
+  "repeated_structure": {}
+}

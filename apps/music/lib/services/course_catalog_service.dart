@@ -14,6 +14,7 @@
 
 import 'dart:convert';
 
+import 'package:fixnum/fixnum.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:grpc/grpc.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -63,7 +64,7 @@ class GrpcCourseCatalogService implements CourseCatalogService {
       score.ListCoursesRequest(),
       options: bearerOptions(bearer),
     );
-    return resp.courses.map(_listingOf).toList();
+    return inPathOrder(resp.courses.map(_listingOf));
   });
 
   @override
@@ -102,12 +103,48 @@ CourseCatalogService courseCatalogService(Ref ref) => GrpcCourseCatalogService(
 /// depend only on what they use. Owner-scoped; both methods **throw** off-line /
 /// signed-out, which the notifier treats as "local only".
 abstract class CourseProgressService {
-  /// The ids of the courses the signed-in user has completed (any device).
-  Future<Set<String>> completedCourseIds();
-
   /// Records a completion of [courseId] for the signed-in user (idempotent
-  /// server-side; the first one awards the badge).
-  Future<void> recordCompletion(String courseId);
+  /// server-side; the first one awards the badge). [knownErasedAt] is the last
+  /// erasure of Music data this device has applied: the server ignores a
+  /// completion from a device that has missed one.
+  Future<void> recordCompletion(String courseId, {int knownErasedAt = 0});
+
+  /// The signed-in user's progress on every course they touched (change:
+  /// add-music-piece-lessons): completion, and the piece steps' passed state
+  /// and best overall synchronisation.
+  Future<List<CourseProgressRecord>> progress();
+
+  /// Records one piece-step run of [courseId]: [passed] against the step's
+  /// threshold, and the run's overall [syncPct]. First pass wins, the best
+  /// only ever rises (both decided server-side). Never marks the course
+  /// completed — that is [recordCompletion]'s job. [knownErasedAt] is as for a
+  /// completion.
+  Future<void> recordPieceResult(
+    String courseId, {
+    required bool passed,
+    required double syncPct,
+    int knownErasedAt = 0,
+  });
+}
+
+/// One course's server-side progress record (change: add-music-piece-lessons).
+class CourseProgressRecord {
+  const CourseProgressRecord({
+    required this.courseId,
+    required this.completed,
+    required this.passed,
+    required this.bestSyncPct,
+  });
+
+  final String courseId;
+  final bool completed;
+
+  /// Whether a piece step of this course was ever passed.
+  final bool passed;
+
+  /// Best overall synchronisation reached on this course's piece steps, or
+  /// null when none was ever run.
+  final double? bestSyncPct;
 }
 
 /// Production [CourseProgressService] over the generated `ScoreServiceClient`.
@@ -123,21 +160,48 @@ class GrpcCourseProgressService implements CourseProgressService {
   final AuthedRunner _authed;
 
   @override
-  Future<Set<String>> completedCourseIds() => _authed((bearer) async {
+  Future<void> recordCompletion(String courseId, {int knownErasedAt = 0}) =>
+      _authed((bearer) async {
+        await _client.recordCourseCompletion(
+          score.RecordCourseCompletionRequest(
+            courseId: courseId,
+            knownErasedAt: Int64(knownErasedAt),
+          ),
+          options: bearerOptions(bearer),
+        );
+      });
+
+  @override
+  Future<List<CourseProgressRecord>> progress() => _authed((bearer) async {
     final resp = await _client.getCourseProgress(
       score.GetCourseProgressRequest(),
       options: bearerOptions(bearer),
     );
-    return resp.progress
-        .where((p) => p.completed)
-        .map((p) => p.courseId)
-        .toSet();
+    return [
+      for (final p in resp.progress)
+        CourseProgressRecord(
+          courseId: p.courseId,
+          completed: p.completed,
+          passed: p.passedAtMs > 0,
+          bestSyncPct: p.hasBestSyncPct() ? p.bestSyncPct : null,
+        ),
+    ];
   });
 
   @override
-  Future<void> recordCompletion(String courseId) => _authed((bearer) async {
-    await _client.recordCourseCompletion(
-      score.RecordCourseCompletionRequest(courseId: courseId),
+  Future<void> recordPieceResult(
+    String courseId, {
+    required bool passed,
+    required double syncPct,
+    int knownErasedAt = 0,
+  }) => _authed((bearer) async {
+    await _client.recordCoursePieceResult(
+      score.RecordCoursePieceResultRequest(
+        courseId: courseId,
+        passed: passed,
+        syncPct: syncPct,
+        knownErasedAt: Int64(knownErasedAt),
+      ),
       options: bearerOptions(bearer),
     );
   });
@@ -181,6 +245,17 @@ Future<List<CourseListing>> courses(Ref ref) async {
   }
 }
 
+/// The course listing stored on the device, from the last answer of the server.
+/// Null when none was ever received. Never throws.
+@riverpod
+Future<List<CourseListing>?> storedCourses(Ref ref) async {
+  final stored = await _readCache(
+    ref.watch(preferencesServiceProvider),
+    _kCoursesCacheKey,
+  );
+  return stored == null ? null : _supported(_decodeListings(stored));
+}
+
 /// A single course's parsed manifest, reconciled with an offline cache: fetches
 /// the raw blob and refreshes the cache, or falls back to the last cached blob.
 /// Null when the course is unknown or its `schemaVersion` is unsupported.
@@ -210,6 +285,27 @@ Future<String?> _readCache(PreferencesService prefs, String key) async {
   }
 }
 
+/// [listings] from the easiest level to the hardest. The server puts the levels in
+/// alphabetical order, the advanced one first. A level of a later version goes last.
+List<CourseListing> inPathOrder(Iterable<CourseListing> listings) {
+  const levels = ['beginner', 'intermediate', 'advanced'];
+  int rankOf(CourseListing lesson) {
+    final rank = levels.indexOf(lesson.level);
+    return rank < 0 ? levels.length : rank;
+  }
+
+  return [...listings]..sort((a, b) {
+    for (final order in [
+      a.track.compareTo(b.track),
+      rankOf(a).compareTo(rankOf(b)),
+      a.sortOrder.compareTo(b.sortOrder),
+    ]) {
+      if (order != 0) return order;
+    }
+    return a.id.compareTo(b.id);
+  });
+}
+
 /// Encodes listings for the cache, keeping the title as its raw inline-i18n map.
 String _encodeListings(List<CourseListing> listings) => jsonEncode([
   for (final l in listings)
@@ -237,7 +333,7 @@ List<CourseListing> _decodeListings(String source) {
   try {
     final decoded = jsonDecode(source);
     if (decoded is! List) return const [];
-    return [
+    return inPathOrder([
       for (final e in decoded)
         if (e is Map && e['id'] is String && e['schemaVersion'] is int)
           CourseListing(
@@ -253,7 +349,7 @@ List<CourseListing> _decodeListings(String source) {
             sortOrder: e['sortOrder'] is int ? e['sortOrder'] as int : 0,
             title: _cachedInline(e['title']),
           ),
-    ];
+    ]);
   } catch (_) {
     return const [];
   }

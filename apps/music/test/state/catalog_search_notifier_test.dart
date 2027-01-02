@@ -11,175 +11,27 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
-
-import 'dart:typed_data';
+import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music/services/catalog_service.dart';
-import 'package:music/services/preferences_service.dart';
 import 'package:music/services/score_upload_service.dart';
 import 'package:music/state/catalog_search_notifier.dart';
 import 'package:music/state/contributed_scores.dart';
-import 'package:music/state/drums_access.dart';
 import 'package:music/state/instrument_context.dart';
+import 'package:music/state/music_data_epoch.dart';
 import 'package:music/state/score_catalog.dart';
-import 'package:music/state/session_notifier.dart';
+import 'package:music/state/score_collections.dart';
 
-import '../support/prefs_fakes.dart';
-
-/// In-memory [CatalogService] mirroring the backend's substring/filter search.
-class _FakeCatalog implements CatalogService {
-  @override
-  Future<Uint8List> getOfflineCacheKey() async => Uint8List(0);
-  @override
-  Future<CatalogAccessState?> dailyAccess() async => null;
-  @override
-  Future<CatalogAccessState?> unlockForToday(String catalogId) async => null;
-  _FakeCatalog(this.rows);
-  final List<CatalogHit> rows;
-  final Set<String> saved = {};
-  final List<String> saveCalls = [];
-  final List<String> removeCalls = [];
-  // Records the last call's facet arguments (for assertions).
-  ScoreInstrument? lastInstrument;
-  bool instrumentEverSet = false;
-  int? lastMaxNoteValue;
-
-  @override
-  Future<CatalogSearchPage> search({
-    String query = '',
-    String? author,
-    PracticeLevel? level,
-    CatalogFilters filters = const CatalogFilters(),
-    int limit = 20,
-    int offset = 0,
-  }) async {
-    lastInstrument = filters.instrument;
-    instrumentEverSet = instrumentEverSet || filters.instrument != null;
-    lastMaxNoteValue = filters.maxNoteValue;
-    final q = query.toLowerCase();
-    final a = author?.toLowerCase();
-    final matched = rows.where((h) {
-      final t = (h.title ?? '').toLowerCase();
-      final c = (h.composer ?? '').toLowerCase();
-      final queryOk = q.isEmpty || t.contains(q) || c.contains(q);
-      final authorOk = a == null || c.contains(a);
-      final levelOk = level == null || h.level == level;
-      // The corpus rows carry no facet data here; a set facet filter simply
-      // narrows to nothing (mirrors "unknown facet excluded").
-      final facetOk = filters.maxNoteValue == null;
-      return queryOk && authorOk && levelOk && facetOk;
-    }).toList();
-    final page = matched.skip(offset).take(limit).toList();
-    return CatalogSearchPage(
-      hits: page,
-      nextOffset: offset + page.length,
-      total: matched.length,
-    );
-  }
-
-  @override
-  Future<void> save(String catalogId) async {
-    saved.add(catalogId);
-    saveCalls.add(catalogId);
-  }
-
-  @override
-  Future<void> remove(String catalogId) async {
-    saved.remove(catalogId);
-    removeCalls.add(catalogId);
-  }
-
-  @override
-  Future<List<CatalogHit>> listSaved() async =>
-      rows.where((h) => saved.contains(h.id)).toList();
-
-  @override
-  Future<ScoreBytesResult> fetchScoreBytes(
-    String catalogId, {
-    String? ifNoneMatch,
-  }) async => ScoreBytesResult(data: Uint8List(0), etag: '', unchanged: false);
-}
-
-class _FakeUpload implements ScoreUploadService {
-  @override
-  Future<void> propose({
-    required String scoreId,
-    required String license,
-    required bool attestation,
-    String attribution = '',
-    String? resubmissionNote,
-  }) async {}
-
-  _FakeUpload(this.mine);
-  final List<ContributedScore> mine;
-
-  @override
-  Future<List<ContributedScore>> listMyScores() async => mine;
-
-  @override
-  Future<List<ContributedScore>> listMyScoresInCollection(
-    String collectionId,
-  ) async => const [];
-
-  @override
-  Future<List<ScoreCollection>> listCollections() async => const [];
-
-  @override
-  Future<ScoreCollection> createCollection(String name) async =>
-      ScoreCollection(id: 'c1', name: name, createdAt: DateTime.utc(2026));
-
-  @override
-  Future<void> renameCollection(String id, String name) async {}
-
-  @override
-  Future<void> deleteCollection(String id) async {}
-
-  @override
-  Future<void> addToCollection(String collectionId, String scoreId) async {}
-
-  @override
-  Future<void> removeFromCollection(
-    String collectionId,
-    String scoreId,
-  ) async {}
-
-  @override
-  Future<UploadAllowance> uploadAllowance() async => const UploadAllowance(
-    remaining: 100,
-    max: 100,
-    windowDays: 7,
-    upgradeRaisesLimit: false,
-  );
-  @override
-  Future<void> deleteScore(String id) async {}
-  @override
-  Future<void> setFavorite(String id, bool favorite) async {}
-
-  @override
-  Future<ScoreBytesResult> fetchScoreBytes(
-    String id, {
-    String? ifNoneMatch,
-  }) async => ScoreBytesResult(data: Uint8List(0), etag: '', unchanged: false);
-  @override
-  Future<ContributedScore> upload({
-    required Uint8List data,
-    required String filename,
-    required PracticeLevel level,
-    required RightsBasis rightsBasis,
-    required bool rightsAck,
-    String? fallbackTitle,
-    String? fallbackComposer,
-  }) async => throw UnimplementedError();
-}
+import '../support/hub_harness.dart';
 
 CatalogHit _hit(
   String id,
   String title,
-  String composer,
-  PracticeLevel level,
-) => CatalogHit(
+  String composer, [
+  PracticeLevel level = PracticeLevel.beginner,
+]) => CatalogHit(
   id: id,
   title: title,
   composer: composer,
@@ -190,53 +42,57 @@ CatalogHit _hit(
 
 List<CatalogHit> _corpus() => [
   _hit('c1', 'Clair de Lune', 'Claude Debussy', PracticeLevel.intermediate),
-  _hit('c2', 'Gymnopedie', 'Erik Satie', PracticeLevel.beginner),
+  _hit('c2', 'Gymnopedie', 'Erik Satie'),
   _hit('c3', 'Prelude', 'Claude Debussy', PracticeLevel.advanced),
 ];
 
 ContributedScore _upload(
   String id,
-  String title,
-  String composer, {
+  String title, {
+  String composer = 'Me',
   ScoreInstrument? instrument,
+  int? tempo,
+  bool favorite = true,
+  List<String> collections = const [],
 }) => ContributedScore(
   id: id,
   level: PracticeLevel.beginner,
-  createdAt: DateTime.utc(2026, 5, 1),
+  createdAt: DateTime.utc(2026, 5),
   measureCount: 4,
   timeSig: '4/4',
   keyFifths: 0,
   title: title,
   composer: composer,
   instrument: instrument,
+  tempoBpm: tempo,
+  favorite: favorite,
+  collectionIds: collections,
 );
 
 ProviderContainer _container(
-  _FakeCatalog catalog, {
+  FakeHubCatalog catalog, {
   List<ContributedScore> uploads = const [],
+  AppInstrument? instrument,
+  bool offline = false,
 }) {
-  final c = ProviderContainer(
-    overrides: [
-      catalogServiceProvider.overrideWithValue(catalog),
-      scoreUploadServiceProvider.overrideWithValue(_FakeUpload(uploads)),
-      canUseOnlineServicesProvider.overrideWithValue(true),
-    ],
+  final c = hubContainer(
+    catalog: catalog,
+    uploads: FakeHubUploads(mine: uploads),
+    instrument: instrument,
+    offline: offline,
   );
-  // Hold a subscription so the autoDispose notifier is not torn down between
-  // reads (its state, and the initial load, must survive across the test).
+  // Kept alive between two reads.
   final sub = c.listen(catalogSearchProvider, (_, _) {});
   addTearDown(sub.close);
-  addTearDown(c.dispose);
   return c;
 }
 
-/// Wait until the notifier settles (initial or filter-triggered load done).
-/// The leading delay clears the 300ms search debounce so a pending debounced
-/// reload has started before we sample `loading`.
+/// Waits for the answer to the last change; the first pause covers the time left
+/// to finish typing.
 Future<CatalogSearchState> _settled(ProviderContainer c) async {
   await Future<void>.delayed(const Duration(milliseconds: 340));
   for (var i = 0; i < 30; i++) {
-    await Future<void>.delayed(const Duration(milliseconds: 20));
+    await Future<void>.delayed(const Duration(milliseconds: 10));
     final s = c.read(catalogSearchProvider);
     if (!s.loading && !s.loadingMore) return s;
   }
@@ -248,276 +104,343 @@ List<String> _ids(CatalogSearchState s) => [
 ];
 
 void main() {
-  test('initial browse loads the whole corpus', () async {
-    final c = _container(_FakeCatalog(_corpus()));
-    final s = await _settled(c);
-    expect(_ids(s), ['c1', 'c2', 'c3']);
-  });
-
-  test('author and difficulty filters compose', () async {
-    final c = _container(_FakeCatalog(_corpus()));
-    await _settled(c);
-    c.read(catalogSearchProvider.notifier).setAuthor('Debussy');
-    c.read(catalogSearchProvider.notifier).setLevel(PracticeLevel.advanced);
-    final s = await _settled(c);
-    expect(_ids(s), ['c3']); // the advanced Debussy work only
-  });
-
   test(
-    'load more appends the next page without dropping earlier ones',
+    'the first list is the whole catalogue, its first piece chosen',
     () async {
-      // 22 rows → page size 20, so a second page of 2 remains.
-      final rows = [
-        for (var i = 0; i < 22; i++)
-          _hit('id$i', 'Piece $i', 'Composer', PracticeLevel.beginner),
-      ];
-      final c = _container(_FakeCatalog(rows));
-      final first = await _settled(c);
-      expect(first.entries.length, 20);
-      expect(first.hasMore, isTrue);
-      await c.read(catalogSearchProvider.notifier).loadMore();
-      final s = await _settled(c);
-      expect(s.entries.length, 22);
-      expect(s.hasMore, isFalse);
+      final s = await _settled(_container(FakeHubCatalog(_corpus())));
+      expect(_ids(s), ['c1', 'c2', 'c3']);
+      expect(s.selected?.catalogId, 'c1');
+      expect(s.displayCount, 3);
     },
   );
 
-  test('"mes partitions" source shows the user uploads, filtered', () async {
-    final c = _container(
-      _FakeCatalog(_corpus()),
-      uploads: [
-        _upload('u1', 'My Nocturne', 'Me'),
-        _upload('u2', 'Study', 'Other'),
-      ],
-    );
+  test('composer and level narrow the list together', () async {
+    final c = _container(FakeHubCatalog(_corpus()));
     await _settled(c);
-    c.read(catalogSearchProvider.notifier).setMyScoresOnly(true);
-    final s = await _settled(c);
-    expect(s.isMyUploads, isTrue);
-    expect(_ids(s), ['u1', 'u2']);
-    // The author filter narrows the uploads too.
-    c.read(catalogSearchProvider.notifier).setAuthor('Me');
-    final s2 = await _settled(c);
-    expect(_ids(s2), ['u1']);
+    c
+        .read(catalogSearchProvider.notifier)
+        .setCriteria(
+          const CatalogCriteria(
+            author: 'Claude Debussy',
+            level: PracticeLevel.advanced,
+          ),
+        );
+    expect(_ids(await _settled(c)), ['c3']);
   });
 
-  test('uploads are searched word by word, like the catalogue', () async {
+  test('the next page is added to the first', () async {
     final c = _container(
-      _FakeCatalog(const []),
+      FakeHubCatalog([
+        for (var i = 0; i < 22; i++) _hit('id$i', 'Piece $i', 'Composer'),
+      ]),
+    );
+    final first = await _settled(c);
+    expect(first.entries, hasLength(20));
+    expect(first.hasMore, isTrue);
+    await c.read(catalogSearchProvider.notifier).loadMore();
+    final s = await _settled(c);
+    expect(s.entries, hasLength(22));
+    expect(s.hasMore, isFalse);
+  });
+
+  test('the shelf holds the uploads, searched word by word', () async {
+    final c = _container(
+      FakeHubCatalog(_corpus()),
       uploads: [
-        _upload('u1', 'La Lettre à Élise', 'Beethoven'),
-        _upload('u2', 'Nocturne Op. 29', 'Chopin'),
+        _upload('u1', 'La Lettre à Élise', composer: 'Beethoven'),
+        _upload('u2', 'Nocturne Op. 29', composer: 'Chopin'),
       ],
     );
     await _settled(c);
-    final notifier = c.read(catalogSearchProvider.notifier);
-    notifier.setMyScoresOnly(true);
-    notifier.setQuery('beethoven elise');
+    final search = c.read(catalogSearchProvider.notifier)
+      ..setMyScoresOnly(true);
+    final s = await _settled(c);
+    expect(s.myScoresOnly, isTrue);
+    expect(_ids(s), ['u1', 'u2']);
+    search.setQuery('beethoven elise');
     expect(_ids(await _settled(c)), ['u1']);
-    notifier.setQuery('op 9');
+    search.setQuery('op 9');
     expect(_ids(await _settled(c)), isEmpty);
   });
 
-  test('the instrument filter narrows the user uploads too', () async {
-    // The defect: the uploads are filtered in the CLIENT (they are not part of
-    // the catalog query), and the instrument had no local twin — so picking
-    // "drums" kept a piano upload at the top of the list, which reads as a
-    // broken filter rather than as two sources.
+  test('the shelf shows the favourites or one collection', () async {
+    final catalog = FakeHubCatalog(_corpus())..saved.add('c2');
     final c = _container(
-      _FakeCatalog(_corpus()),
+      catalog,
       uploads: [
-        _upload(
-          'u1',
-          'My Groove',
-          'Me',
-          instrument: ScoreInstrument.percussion,
-        ),
-        _upload('u2', 'My Waltz', 'Me', instrument: ScoreInstrument.keyboard),
-        _upload('u3', 'Unknown', 'Me'),
+        _upload('u1', 'Waltz', favorite: false, collections: ['k1']),
+        _upload('u2', 'Study'),
       ],
     );
     await _settled(c);
-    final notifier = c.read(catalogSearchProvider.notifier)
-      ..setMyScoresOnly(true)
-      ..setInstrument(ScoreInstrument.percussion);
+    final search = c.read(catalogSearchProvider.notifier)
+      ..setMyScoresOnly(true);
+    expect(_ids(await _settled(c)), ['u1', 'u2', 'c2']);
+    search.goTo(CatalogPlace.favorites);
+    expect(_ids(await _settled(c)), ['u2', 'c2']);
+    search.showCollection('k1');
     expect(_ids(await _settled(c)), ['u1']);
+    search.goTo(CatalogPlace.mine);
+    expect(_ids(await _settled(c)), hasLength(3));
+  });
 
-    notifier.setInstrument(ScoreInstrument.keyboard);
+  test('the shelf follows the filters the app can judge', () async {
+    final c = _container(
+      FakeHubCatalog(_corpus())..saved.add('c1'),
+      uploads: [
+        _upload('u1', 'Waltz', composer: 'Chopin', tempo: 60),
+        _upload('u2', 'Study', composer: 'Czerny', tempo: 160),
+      ],
+    );
+    await _settled(c);
+    final search = c.read(catalogSearchProvider.notifier)
+      ..setCriteria(const CatalogCriteria(level: PracticeLevel.beginner))
+      ..goTo(CatalogPlace.mine);
+    expect(_ids(await _settled(c)), ['u1', 'u2']);
+    search.setCriteria(const CatalogCriteria(tempo: TempoBand.fast));
     expect(_ids(await _settled(c)), ['u2']);
-
-    // No filter: everything comes back, unrecorded instrument included.
-    notifier.setInstrument(null);
-    expect(_ids(await _settled(c)), ['u1', 'u2', 'u3']);
+    search.setCriteria(const CatalogCriteria(author: 'chopin'));
+    expect(_ids(await _settled(c)), ['u1']);
+    // Not told to the app: left out rather than emptying the shelf.
+    search.setCriteria(const CatalogCriteria(chords: true));
+    expect(_ids(await _settled(c)), ['u1', 'u2', 'c1']);
   });
 
-  test('a new upload refreshes the hub without a manual reload', () async {
-    // Mutable uploads list shared with the fake service; invalidating the
-    // uploads provider (as the upload flow does) must re-run the search.
-    final uploads = <ContributedScore>[];
-    final c = _container(_FakeCatalog(_corpus()), uploads: uploads);
+  test('coming from another screen shows the whole shelf', () async {
+    final c = _container(
+      FakeHubCatalog(_corpus()),
+      uploads: [
+        _upload('u1', 'Waltz', favorite: false),
+        _upload('u2', 'Etude'),
+      ],
+    );
+    await _settled(c);
+    final search = c.read(catalogSearchProvider.notifier)
+      ..goTo(CatalogPlace.mine)
+      ..goTo(CatalogPlace.favorites)
+      ..setCriteria(const CatalogCriteria(level: PracticeLevel.advanced))
+      ..setQuery('nothing');
+    expect(_ids(await _settled(c)), isEmpty);
+    search.setMyScoresOnly(true);
     final s = await _settled(c);
-    expect(_ids(s), ['c1', 'c2', 'c3']); // no uploads yet
-
-    uploads.add(_upload('u1', 'Fresh Upload', 'Me'));
-    c.invalidate(myUploadsProvider);
-    final s2 = await _settled(c);
-    // The upload now leads the mixed results, catalog still following.
-    expect(_ids(s2), ['u1', 'c1', 'c2', 'c3']);
+    expect(_ids(s), ['u1', 'u2']);
+    expect((s.query, s.favoritesOnly), ('', false));
   });
 
-  test('toggleSave saves then removes through the service', () async {
-    final catalog = _FakeCatalog(_corpus());
+  test('a quiet refresh that fails ends the search it replaced', () async {
+    final catalog = FakeHubCatalog(_corpus());
     final c = _container(catalog);
+    await _settled(c);
+    final gate = Completer<void>();
+    catalog.searches.clear();
+    catalog
+      ..gate = gate.future
+      ..error = Exception('down');
+    c
+        .read(catalogSearchProvider.notifier)
+        .setCriteria(const CatalogCriteria(level: PracticeLevel.beginner));
+    expect(c.read(catalogSearchProvider).loading, isTrue);
+    c.invalidate(myUploadsProvider);
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(catalog.searches, hasLength(2));
+    gate.complete();
     final s = await _settled(c);
-    final entry = s.entries.firstWhere((e) => e.catalogId == 'c1');
+    expect(s.loading, isFalse);
+    expect(s.problem, CatalogProblem.outage);
+  });
 
-    await c.read(catalogSearchProvider.notifier).toggleSave(entry);
-    expect(catalog.saveCalls, ['c1']);
-    expect(c.read(catalogSearchProvider).isSaved(entry), isTrue);
+  test('a quiet refresh that fails leaves what is shown', () async {
+    final catalog = FakeHubCatalog(_corpus());
+    final c = _container(catalog);
+    await _settled(c);
+    catalog.error = Exception('down');
+    c.invalidate(myUploadsProvider);
+    final s = await _settled(c);
+    expect(_ids(s), ['c1', 'c2', 'c3']);
+    expect(s.problem, isNull);
+  });
 
-    await c.read(catalogSearchProvider.notifier).toggleSave(entry);
-    expect(catalog.removeCalls, ['c1']);
-    expect(c.read(catalogSearchProvider).isSaved(entry), isFalse);
+  test('trying again reads the collections too', () async {
+    final uploads = FakeHubUploads(
+      collections: [
+        ScoreCollection(id: 'k1', name: 'June', createdAt: DateTime.utc(2026)),
+      ],
+    )..collectionsError = Exception('down');
+    final c = hubContainer(uploads: uploads);
+    addTearDown(c.listen(catalogSearchProvider, (_, _) {}).close);
+    await _settled(c);
+    expect(c.read(scoreCollectionsProvider).hasError, isTrue);
+    uploads.collectionsError = null;
+    await c.read(catalogSearchProvider.notifier).refresh();
+    await _settled(c);
+    expect(c.read(scoreCollectionsProvider).requireValue, hasLength(1));
+  });
+
+  test('a next page that failed is asked for by the player only', () async {
+    final catalog = FakeHubCatalog([
+      for (var i = 0; i < 22; i++) _hit('id$i', 'Piece $i', 'Composer'),
+    ]);
+    final c = _container(catalog);
+    await _settled(c);
+    final search = c.read(catalogSearchProvider.notifier);
+    catalog.error = Exception('down');
+    await search.fillScreen();
+    catalog.error = null;
+    await search.fillScreen();
+    expect(c.read(catalogSearchProvider).entries, hasLength(20));
+    await search.loadMore();
+    expect(c.read(catalogSearchProvider).entries, hasLength(22));
+  });
+
+  test('a new upload comes in without a manual reload', () async {
+    final uploads = FakeHubUploads();
+    final c = hubContainer(
+      catalog: FakeHubCatalog(_corpus()),
+      uploads: uploads,
+    );
+    addTearDown(c.listen(catalogSearchProvider, (_, _) {}).close);
+    expect(_ids(await _settled(c)), ['c1', 'c2', 'c3']);
+    uploads.mine.add(_upload('u1', 'Fresh'));
+    c.invalidate(myUploadsProvider);
+    expect(_ids(await _settled(c)), ['u1', 'c1', 'c2', 'c3']);
+  });
+
+  test('a piece is kept, then given up, through the server', () async {
+    final catalog = FakeHubCatalog(_corpus());
+    final c = _container(catalog);
+    final entry = (await _settled(c)).entries.first;
+    final search = c.read(catalogSearchProvider.notifier);
+    await search.toggleSave(entry);
+    expect(catalog.saved, {'c1'});
+    expect(c.read(catalogSearchProvider).isFavorite(entry), isTrue);
+    await _settled(c);
+    await search.toggleSave(entry);
+    expect(catalog.saved, isEmpty);
+    await _settled(c);
+    expect(c.read(catalogSearchProvider).isFavorite(entry), isFalse);
+  });
+
+  test('the filters are sent, and removed one by one', () async {
+    final catalog = FakeHubCatalog(_corpus());
+    final c = _container(catalog, instrument: AppInstrument.keyboard);
+    await _settled(c);
+    final search = c.read(catalogSearchProvider.notifier)
+      ..setCriteria(
+        const CatalogCriteria(
+          maxNoteValue: 8,
+          maxAmbitusSemitones: 24,
+          tempo: TempoBand.slow,
+          chords: true,
+          dotted: true,
+        ),
+      );
+    await _settled(c);
+    final sent = catalog.searches.last.filters;
+    expect(sent.maxNoteValue, 8);
+    expect(sent.maxAmbitusSemitones, 24);
+    expect(sent.maxBpm, isNotNull);
+    expect(sent.instrument, ScoreInstrument.keyboard);
+
+    search.removeFilter(CatalogFilter.rhythm);
+    await _settled(c);
+    expect(catalog.searches.last.filters.maxNoteValue, isNull);
+    expect(catalog.searches.last.filters.maxAmbitusSemitones, 24);
+
+    search.clearFilters();
+    await _settled(c);
+    expect(catalog.searches.last.filters.maxAmbitusSemitones, isNull);
+  });
+
+  test('without drums, no instrument is asked for', () async {
+    final catalog = FakeHubCatalog(_corpus());
+    await _settled(_container(catalog));
+    expect(catalog.searches.last.filters.instrument, isNull);
   });
 
   test(
-    'catalog search is NOT pinned to an instrument and applies facet filters',
+    'each instrument has its own uploads, an unknown one under piano',
     () async {
-      final catalog = _FakeCatalog(_corpus());
-      final c = _container(catalog);
-      await _settled(c);
-      // No instrument constraint of the hub's own (change: add-drums-access):
-      // the backend already withholds what the caller may not see.
-      expect(catalog.instrumentEverSet, isFalse);
-      expect(catalog.lastInstrument, isNull);
-
-      // Applying a rhythmic-granularity filter re-queries with it.
-      c.read(catalogSearchProvider.notifier).setMaxNoteValue(8);
-      final s = await _settled(c);
-      expect(catalog.lastMaxNoteValue, 8);
-      expect(c.read(catalogSearchProvider).hasAdvancedFilters, isTrue);
-      expect(s.entries, isEmpty); // facet-less fake rows are excluded
-
-      // Clearing the advanced filters restores the results.
-      c.read(catalogSearchProvider.notifier).clearAdvancedFilters();
-      final s2 = await _settled(c);
-      expect(catalog.lastMaxNoteValue, isNull);
-      expect(s2.entries, isNotEmpty);
+      final uploads = [
+        _upload('u1', 'Groove', instrument: ScoreInstrument.percussion),
+        _upload('u2', 'Waltz', instrument: ScoreInstrument.keyboard),
+        _upload('u3', 'Unknown'),
+      ];
+      for (final (instrument, ids) in [
+        (AppInstrument.drums, ['u1']),
+        (AppInstrument.keyboard, ['u2', 'u3']),
+      ]) {
+        final c = _container(
+          FakeHubCatalog(const []),
+          uploads: uploads,
+          instrument: instrument,
+        );
+        c.read(catalogSearchProvider.notifier).setMyScoresOnly(true);
+        expect(_ids(await _settled(c)), ids);
+      }
     },
   );
 
-  test('the instrument filter maps into the catalog request', () async {
-    final catalog = _FakeCatalog(_corpus());
-    final c = _container(catalog);
+  test('nothing found says what one filter less would give', () async {
+    final c = _container(FakeHubCatalog(_corpus()));
     await _settled(c);
-
-    c
-        .read(catalogSearchProvider.notifier)
-        .setInstrument(ScoreInstrument.percussion);
-    await _settled(c);
-    expect(catalog.lastInstrument, ScoreInstrument.percussion);
-    expect(c.read(catalogSearchProvider).hasAdvancedFilters, isTrue);
-
-    // Back to "any": the constraint is dropped, not sent as keyboard.
-    c.read(catalogSearchProvider.notifier).setInstrument(null);
-    await _settled(c);
-    expect(catalog.lastInstrument, isNull);
-
-    // Reset-all clears it too.
-    c
-        .read(catalogSearchProvider.notifier)
-        .setInstrument(ScoreInstrument.keyboard);
-    await _settled(c);
-    expect(catalog.lastInstrument, ScoreInstrument.keyboard);
-    c.read(catalogSearchProvider.notifier).clearAdvancedFilters();
-    await _settled(c);
-    expect(catalog.lastInstrument, isNull);
-    expect(c.read(catalogSearchProvider).hasAdvancedFilters, isFalse);
+    final search = c.read(catalogSearchProvider.notifier)
+      ..setQuery('clair')
+      ..setCriteria(const CatalogCriteria(level: PracticeLevel.beginner));
+    final s = await _settled(c);
+    expect(s.isEmptyResult, isTrue);
+    expect(s.withoutFilter?.filter, CatalogFilter.level);
+    expect(s.withoutFilter?.total, 1);
+    search.removeFilter(CatalogFilter.level);
+    expect(_ids(await _settled(c)), ['c1']);
   });
 
-  group('instrument-context seeding (change: add-instrument-context)', () {
-    // A container where the context apparatus is live: drums visible, a real
-    // context notifier over an in-memory store. The context is primed BEFORE
-    // the hub notifier first builds — modelling a stored choice.
-    ProviderContainer contextContainer(
-      _FakeCatalog catalog, {
-      AppInstrument context = AppInstrument.keyboard,
-    }) {
-      final c = ProviderContainer(
-        overrides: [
-          catalogServiceProvider.overrideWithValue(catalog),
-          scoreUploadServiceProvider.overrideWithValue(_FakeUpload(const [])),
-          canUseOnlineServicesProvider.overrideWithValue(true),
-          preferencesServiceProvider.overrideWithValue(
-            FakePreferencesService(),
-          ),
-          drumsEnabledProvider.overrideWithValue(true),
-        ],
-      );
-      addTearDown(c.dispose);
-      if (context != AppInstrument.keyboard) {
-        c.read(instrumentContextProvider.notifier).select(context);
-      }
-      final sub = c.listen(catalogSearchProvider, (_, _) {});
-      addTearDown(sub.close);
-      return c;
-    }
-
-    test('the drums context seeds the percussion filter', () async {
-      final catalog = _FakeCatalog(_corpus());
-      final c = contextContainer(catalog, context: AppInstrument.drums);
+  test('a failure is told apart: no network, or a server that fails', () async {
+    for (final offline in [true, false]) {
+      final catalog = FakeHubCatalog(_corpus(), error: Exception('down'));
+      final c = _container(catalog, offline: offline);
       expect(
-        c.read(catalogSearchProvider).instrument,
-        ScoreInstrument.percussion,
+        (await _settled(c)).problem,
+        offline ? CatalogProblem.offline : CatalogProblem.outage,
       );
-      await _settled(c);
-      expect(catalog.lastInstrument, ScoreInstrument.percussion);
-    });
-
-    test('the keyboard context seeds the unconstrained browse', () async {
-      final catalog = _FakeCatalog(_corpus());
-      final c = contextContainer(catalog);
-      expect(c.read(catalogSearchProvider).instrument, isNull);
-      await _settled(c);
-      expect(catalog.instrumentEverSet, isFalse);
-    });
-
-    test('adjusting the filter never writes back into the context', () async {
-      final c = contextContainer(
-        _FakeCatalog(_corpus()),
-        context: AppInstrument.drums,
-      );
-      await _settled(c);
-      // The drummer browses the whole catalog for a change…
-      c.read(catalogSearchProvider.notifier).setInstrument(null);
-      await _settled(c);
-      expect(c.read(catalogSearchProvider).instrument, isNull);
-      // …and the durable context is untouched: the filter is session state.
-      expect(c.read(instrumentContextProvider).context, AppInstrument.drums);
-    });
-
-    test('an explicit context switch re-seeds, overriding an adjusted '
-        'filter — in both directions', () async {
-      final catalog = _FakeCatalog(_corpus());
-      final c = contextContainer(catalog);
-      await _settled(c);
-      // The user adjusted the filter by hand…
-      c
-          .read(catalogSearchProvider.notifier)
-          .setInstrument(ScoreInstrument.keyboard);
-      await _settled(c);
-
-      // …then switches context: the durable act outranks the session state.
-      c.read(instrumentContextProvider.notifier).select(AppInstrument.drums);
+      catalog.error = null;
+      await c.read(catalogSearchProvider.notifier).refresh();
       final s = await _settled(c);
-      expect(s.instrument, ScoreInstrument.percussion);
-      expect(catalog.lastInstrument, ScoreInstrument.percussion);
-
-      // And back: keyboard's starting value is the unconstrained browse.
-      c.read(instrumentContextProvider.notifier).select(AppInstrument.keyboard);
-      final s2 = await _settled(c);
-      expect(s2.instrument, isNull);
-      expect(catalog.lastInstrument, isNull);
-    });
+      expect(s.problem, isNull);
+      expect(s.entries, hasLength(3));
+    }
   });
+
+  test(
+    'erased data leaves the list, even when it cannot be read again',
+    () async {
+      for (final down in [false, true]) {
+        final catalog = FakeHubCatalog(_corpus())..saved.add('c2');
+        final uploads = FakeHubUploads(
+          mine: [_upload('mine', 'Mine')],
+          collections: [
+            ScoreCollection(
+              id: 'k1',
+              name: 'Recital',
+              createdAt: DateTime.utc(2026),
+            ),
+          ],
+        );
+        final c = hubContainer(catalog: catalog, uploads: uploads);
+        addTearDown(c.listen(catalogSearchProvider, (_, _) {}).close);
+        c.read(catalogSearchProvider.notifier).setMyScoresOnly(true);
+        expect(_ids(await _settled(c)), ['mine', 'c2']);
+
+        uploads.mine.clear();
+        uploads.collections.clear();
+        catalog.saved.clear();
+        if (down) catalog.error = Exception('down');
+        c.read(musicDataEpochProvider.notifier).bump();
+
+        final s = await _settled(c);
+        expect(_ids(s), down ? isEmpty : ['c1', 'c2', 'c3']);
+        expect(s.savedIds, isEmpty);
+        expect(await c.read(scoreCollectionsProvider.future), isEmpty);
+      }
+    },
+  );
 }

@@ -17,6 +17,8 @@ import 'dart:math' as math;
 import 'package:flutter/painting.dart' show Offset, Rect;
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import '../state/note_ornament.dart';
+
 part 'staff_hit_index.freezed.dart';
 
 /// The kind of a staff symbol — one entry per glyph family the staff renderers
@@ -47,6 +49,8 @@ enum SymbolKind {
   segno,
   coda,
   jump,
+  ornament,
+  openHiHat,
 }
 
 /// A single staff symbol resolved under a long-press: its [kind] plus the
@@ -154,6 +158,20 @@ sealed class SymbolDescriptor with _$SymbolDescriptor {
   const factory SymbolDescriptor.dynamics({required String token}) =
       DynamicsSymbol;
 
+  /// An ornament sign, with the notes to play for it.
+  const factory SymbolDescriptor.ornament({required NoteOrnament ornament}) =
+      OrnamentSymbol;
+
+  /// The circle over an open hi-hat stroke.
+  const factory SymbolDescriptor.openHiHat() = OpenHiHatSymbol;
+
+  /// Whether it stands at the head of the staff, which does not scroll.
+  bool get atHead => switch (this) {
+    ClefSymbol(:final isChange) => !isChange,
+    KeySignatureSymbol() || TimeSignatureSymbol() || BraceSymbol() => true,
+    _ => false,
+  };
+
   /// Stable kind key, for content lookup and the totality test.
   SymbolKind get kind => switch (this) {
     NoteSymbol() => SymbolKind.note,
@@ -179,6 +197,8 @@ sealed class SymbolDescriptor with _$SymbolDescriptor {
     TupletSymbol() => SymbolKind.tuplet,
     BraceSymbol() => SymbolKind.brace,
     DynamicsSymbol() => SymbolKind.dynamics,
+    OrnamentSymbol() => SymbolKind.ornament,
+    OpenHiHatSymbol() => SymbolKind.openHiHat,
   };
 }
 
@@ -220,7 +240,14 @@ class StaffHitIndex {
 
   /// Drops all entries — called by the painter at the start of each frame so the
   /// index always reflects what is currently on screen.
-  void clear() => _entries.clear();
+  void clear() {
+    _entries.clear();
+    timeAt = null;
+  }
+
+  /// The moment of the piece drawn at a given place across the staff, when time
+  /// runs along it.
+  double Function(double x)? timeAt;
 
   /// Resolves [point] to the symbol under (or nearest) it, or null when the
   /// press is in empty staff area.
@@ -229,7 +256,11 @@ class StaffHitIndex {
   /// closest (so a note head wins over the wide beam it sits under). Otherwise
   /// the nearest rect whose edge distance is within [tolerance] logical pixels
   /// wins; beyond that, null.
-  SymbolDescriptor? hitTest(Offset point, {double tolerance = 14}) {
+  SymbolDescriptor? hitTest(Offset point, {double tolerance = 14}) =>
+      entryAt(point, tolerance: tolerance)?.descriptor;
+
+  /// The same, with where the symbol is.
+  StaffHitEntry? entryAt(Offset point, {double tolerance = 14}) {
     StaffHitEntry? bestContaining;
     double bestContainingD2 = double.infinity;
     StaffHitEntry? bestNear;
@@ -251,11 +282,8 @@ class StaffHitIndex {
       }
     }
 
-    if (bestContaining != null) return bestContaining.descriptor;
-    if (bestNear != null && bestNearDist <= tolerance) {
-      return bestNear.descriptor;
-    }
-    return null;
+    if (bestContaining != null) return bestContaining;
+    return bestNearDist <= tolerance ? bestNear : null;
   }
 
   /// Shortest distance from [p] to the border/interior of [r] (0 when inside).

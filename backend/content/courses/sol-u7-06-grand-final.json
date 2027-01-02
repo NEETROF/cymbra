@@ -33,7 +33,7 @@
     },
     "summary": {
       "en": "Read, tap, hear and build — the victory lap",
-      "fr": "Lire, frapper, écouter et construire — le tour d'honneur",
+      "fr": "Lire, taper, écouter et construire — le tour d'honneur",
       "es": "Leer, marcar, escuchar y construir: la vuelta de honor",
       "it": "Leggere, battere, ascoltare e costruire: il giro d'onore"
     },
@@ -82,10 +82,10 @@
           "C4"
         ],
         "prompt": {
-          "en": "Ode to Joy, the complete phrase: read it and let it sing.",
-          "fr": "L'Hymne à la joie, la phrase complète : lis-la et fais-la chanter.",
-          "es": "El Himno de la Alegría, la frase completa: léela y hazla cantar.",
-          "it": "L'Inno alla gioia, la frase completa: leggila e falla cantare."
+          "en": "The Ode to Joy, right to the end of the phrase: play the notes from left to right.",
+          "fr": "L'Hymne à la joie, jusqu'au bout de la phrase : joue les notes de gauche à droite.",
+          "es": "El Himno a la alegría, hasta el final de la frase: toca las notas de izquierda a derecha.",
+          "it": "L'Inno alla gioia, fino alla fine della frase: suona le note da sinistra a destra."
         }
       },
       {
@@ -99,10 +99,10 @@
         "beatType": 4,
         "bpm": 80,
         "prompt": {
-          "en": "The closing rhythm: two short, one long. Tap ta-ta-taa with the metronome.",
-          "fr": "Le rythme final : deux brèves, une longue. Frappe ta-ta-taa avec le métronome.",
-          "es": "El ritmo final: dos breves, una larga. Marca ta-ta-taa con el metrónomo.",
-          "it": "Il ritmo finale: due brevi, una lunga. Batti ta-ta-taa con il metronomo."
+          "en": "The closing rhythm: two short notes, one long. Tap ta-ta-taa with the metronome.",
+          "fr": "Le rythme final : deux notes courtes, une longue. Tape ta-ta-taa avec le métronome.",
+          "es": "El ritmo final: dos notas cortas, una larga. Marca ta-ta-taa con el metrónomo.",
+          "it": "Il ritmo finale: due note corte, una lunga. Batti ta-ta-taa con il metronomo."
         }
       },
       {

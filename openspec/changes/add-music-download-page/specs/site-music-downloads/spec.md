@@ -86,13 +86,13 @@ Each card SHALL state, in the page's language, what installing that build involv
 - **WHEN** any card's guidance is read in any locale
 - **THEN** it SHALL NOT instruct the visitor to turn off Smart App Control, SmartScreen or any other protection
 
-### Requirement: Desktop downloads on the web-purchase landing
+### Requirement: Desktop downloads on the account page
 
-The page shown after a web purchase and the account page SHALL offer the Windows and Linux downloads described above, and no "coming soon" placeholder SHALL remain for them anywhere on the site once each is available. The store buttons for iOS, iPadOS, macOS and Android SHALL be unchanged.
+The account page SHALL offer the Windows and Linux downloads described above, and no "coming soon" placeholder SHALL remain for them anywhere on the site once each is available. The store buttons for iOS, iPadOS, macOS and Android SHALL be unchanged.
 
-#### Scenario: After a web purchase
+#### Scenario: On the account page
 
-- **WHEN** a subscriber lands on the post-checkout page
+- **WHEN** a visitor opens the account page
 - **THEN** the Windows and Linux downloads are offered alongside the store links
 
 #### Scenario: Release notes

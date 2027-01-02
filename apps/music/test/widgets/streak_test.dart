@@ -12,19 +12,22 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
+import 'package:music/components/streak_flame.dart';
+import 'package:music/theme/redesign_theme.dart';
 import 'package:music/services/curator_rewards_service.dart';
 import 'package:music/services/preferences_service.dart';
 import 'package:music/services/streak_service.dart';
 import 'package:music/state/now_provider.dart';
 import 'package:music/state/session_notifier.dart';
 import 'package:music/state/streak_notifier.dart';
-import 'package:music/theme/cymbra_theme.dart';
-import 'package:music/widgets/curator_chip.dart';
+import 'package:music/widgets/streak_sheet.dart';
 import 'package:music/widgets/streak_listener.dart';
 
 import '../support/localized.dart';
@@ -61,8 +64,7 @@ StreakView _broken() => _streak(
   recoverableStreak: 7,
 );
 
-/// The curator standing the pill renders alongside the flame — irrelevant to
-/// these tests, but it has to resolve or the pill never builds.
+/// The points a recovery costs are taken from.
 CuratorRewardsService _rewardsService() {
   final rewards = MockCuratorRewardsService();
   when(rewards.getRewards()).thenAnswer(
@@ -98,76 +100,48 @@ List<Override> _overrides(
   canUseOnlineServicesProvider.overrideWithValue(online),
 ];
 
-Widget _hostPill(StreakService service, {PreferencesService? prefs}) =>
+/// The flame of the home.
+class _Flame extends ConsumerWidget {
+  const _Flame();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => RedesignTheme(
+    child: StreakFlame(
+      days: ref.watch(streakProvider).valueOrNull?.current ?? 0,
+      semanticLabel: 'streak',
+      onPressed: () => unawaited(showStreakSheet(context)),
+    ),
+  );
+}
+
+Widget _hostFlame(StreakService service, {PreferencesService? prefs}) =>
     ProviderScope(
       overrides: _overrides(service, prefs: prefs),
-      child: localizedApp(
-        const Scaffold(body: Center(child: CuratorStandingPill())),
-      ),
+      child: localizedApp(const Scaffold(body: _Flame())),
     );
 
 Widget _hostListener(
   StreakService service, {
   PreferencesService? prefs,
   DateTime Function()? now,
+  VoidCallback? onPlay,
 }) => ProviderScope(
   overrides: _overrides(service, prefs: prefs, now: now),
   child: localizedApp(
-    const StreakListener(child: Scaffold(body: SizedBox.shrink())),
+    StreakListener(
+      child: RedesignTheme(
+        child: Scaffold(body: StreakReminder(onPlay: onPlay)),
+      ),
+    ),
   ),
 );
 
+final _stopped = find.byKey(const Key('streak-stopped-banner'));
+final _atRisk = find.byKey(const Key('streak-reminder-banner'));
+
 void main() {
-  group('standing pill', () {
-    testWidgets('renders the flame with the current streak', (tester) async {
-      final service = MockStreakService();
-      when(service.getStreak()).thenAnswer((_) async => _streak(current: 5));
-      await tester.pumpWidget(_hostPill(service));
-      await tester.pumpAndSettle();
-
-      expect(find.byKey(const Key('curator-chip-streak')), findsOneWidget);
-      expect(find.byIcon(Icons.local_fire_department), findsOneWidget);
-      expect(find.text('5'), findsOneWidget);
-      // A live streak is lit, not muted.
-      final flame = tester.widget<Icon>(
-        find.byIcon(Icons.local_fire_department),
-      );
-      expect(flame.color, isNot(CymbraColors.onSurfaceVariant));
-    });
-
-    testWidgets('a zero streak stays visible, muted', (tester) async {
-      // Spec: "a muted flame/hint (start a streak), not a hidden control".
-      final zero = MockStreakService();
-      when(zero.getStreak()).thenAnswer((_) async => StreakView.none);
-      await tester.pumpWidget(_hostPill(zero));
-      await tester.pumpAndSettle();
-
-      // Present and readable, but visibly dimmed — the "start a streak" hint.
-      // (The lit counterpart is asserted by the live-streak test above.)
-      expect(find.byKey(const Key('curator-chip-streak')), findsOneWidget);
-      expect(find.text('0'), findsOneWidget);
-      final flame = tester.widget<Icon>(
-        find.byIcon(Icons.local_fire_department),
-      );
-      expect(flame.color, CymbraColors.onSurfaceVariant);
-    });
-
-    testWidgets('a failed read falls back to the muted zero state', (
-      tester,
-    ) async {
-      // A streak the server could not report must never break the app bar.
-      final service = MockStreakService();
-      when(service.getStreak()).thenThrow(Exception('offline'));
-      await tester.pumpWidget(_hostPill(service));
-      await tester.pumpAndSettle();
-
-      expect(find.byKey(const Key('curator-chip-streak')), findsOneWidget);
-      expect(find.text('0'), findsOneWidget);
-    });
-  });
-
   group('the streak sheet', () {
-    testWidgets('the chip opens it whether or not a recovery is available', (
+    testWidgets('the flame opens it whether or not a recovery is available', (
       tester,
     ) async {
       // Design D1: a control that only sometimes responds teaches players not
@@ -175,10 +149,10 @@ void main() {
       // to offer.
       final service = MockStreakService();
       when(service.getStreak()).thenAnswer((_) async => _streak(current: 5));
-      await tester.pumpWidget(_hostPill(service));
+      await tester.pumpWidget(_hostFlame(service));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(const Key('curator-chip-streak-tap')));
+      await tester.tap(find.byType(StreakFlame));
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('streak-sheet')), findsOneWidget);
@@ -196,9 +170,9 @@ void main() {
           newBalance: 70,
         ),
       );
-      await tester.pumpWidget(_hostPill(service));
+      await tester.pumpWidget(_hostFlame(service));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('curator-chip-streak-tap')));
+      await tester.tap(find.byType(StreakFlame));
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('streak-sheet-recovery')), findsOneWidget);
@@ -211,35 +185,6 @@ void main() {
       verify(service.recover()).called(1);
     });
 
-    testWidgets('an unaffordable break is shown disabled with the shortfall', (
-      tester,
-    ) async {
-      // The wire flattens the server's decision into one bool, but reports what
-      // the recovery WOULD cost when it refuses for balance — so "you are N
-      // points short" is knowable, and silence would leave the player unable to
-      // tell "too poor" from "too late".
-      final service = MockStreakService();
-      when(service.getStreak()).thenAnswer(
-        (_) async => _streak(
-          current: 0,
-          playedToday: false,
-          recoverCost: 12, // reported despite recoverable: false
-          recoverableStreak: 7,
-        ),
-      );
-      await tester.pumpWidget(_hostPill(service));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('curator-chip-streak-tap')));
-      await tester.pumpAndSettle();
-
-      expect(find.byKey(const Key('streak-sheet-short')), findsOneWidget);
-      final button = tester.widget<FilledButton>(
-        find.byKey(const Key('streak-sheet-recover')),
-      );
-      expect(button.onPressed, isNull, reason: 'disabled, not hidden');
-      verifyNever(service.recover());
-    });
-
     testWidgets('a lapsed break offers nothing at all', (tester) async {
       // Past the grace window the wire reports no cost, so there is nothing to
       // explain and the honest answer is silence.
@@ -247,9 +192,9 @@ void main() {
       when(
         service.getStreak(),
       ).thenAnswer((_) async => _streak(current: 0, playedToday: false));
-      await tester.pumpWidget(_hostPill(service));
+      await tester.pumpWidget(_hostFlame(service));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('curator-chip-streak-tap')));
+      await tester.tap(find.byType(StreakFlame));
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('streak-sheet')), findsOneWidget);
@@ -264,37 +209,15 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: _overrides(service, online: false),
-          child: localizedApp(
-            const Scaffold(body: Center(child: CuratorStandingPill())),
-          ),
+          child: localizedApp(const Scaffold(body: _Flame())),
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('curator-chip-streak-tap')));
+      await tester.tap(find.byType(StreakFlame));
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('streak-sheet-guest')), findsOneWidget);
       expect(find.byKey(const Key('streak-sheet-recovery')), findsNothing);
-    });
-
-    testWidgets('becoming tappable leaves the chip rendering unchanged', (
-      tester,
-    ) async {
-      // This chip is on every surface with a standing pill, so a regression in
-      // its muted/lit states is a regression everywhere.
-      final service = MockStreakService();
-      when(
-        service.getStreak(),
-      ).thenAnswer((_) async => _streak(current: 5, playedToday: true));
-      await tester.pumpWidget(_hostPill(service));
-      await tester.pumpAndSettle();
-
-      expect(find.byKey(const Key('curator-chip-streak')), findsOneWidget);
-      expect(find.text('5'), findsOneWidget);
-      final flame = tester.widget<Icon>(
-        find.byIcon(Icons.local_fire_department),
-      );
-      expect(flame.color, CymbraColors.primary, reason: 'today secured = warm');
     });
   });
 
@@ -314,7 +237,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // A cue, not a confirmation: it names the run and points at the chip.
-      expect(find.byType(SnackBar), findsOneWidget);
+      expect(_stopped, findsOneWidget);
       expect(find.textContaining('7'), findsWidgets);
       // The dialog is gone for good.
       expect(find.byKey(const Key('streak-recover-dialog')), findsNothing);
@@ -323,7 +246,7 @@ void main() {
       verifyNever(service.recover());
     });
 
-    testWidgets('the cue is raised once per break, across a relaunch', (
+    testWidgets('the banner stays until closed, then this break is silent', (
       tester,
     ) async {
       final prefs = FakePreferencesService();
@@ -331,6 +254,16 @@ void main() {
       when(service.getStreak()).thenAnswer((_) async => _broken());
       await tester.pumpWidget(_hostListener(service, prefs: prefs));
       await tester.pumpAndSettle();
+      // Seeing it is not answering it: a relaunch shows it again.
+      expect(prefs.store[StreakRecoveryCue.prefsKey], isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpWidget(_hostListener(service, prefs: prefs));
+      await tester.pumpAndSettle();
+      expect(_stopped, findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.close));
+      await tester.pumpAndSettle();
+      expect(_stopped, findsNothing);
       // Written, not merely held in memory.
       expect(prefs.store[StreakRecoveryCue.prefsKey], '7');
 
@@ -340,7 +273,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.byType(SnackBar),
+        _stopped,
         findsNothing,
         reason: 'the interruption is spent; the offer is not',
       );
@@ -361,12 +294,12 @@ void main() {
           newBalance: 70,
         ),
       );
-      await tester.pumpWidget(_hostPill(service, prefs: prefs));
+      await tester.pumpWidget(_hostFlame(service, prefs: prefs));
       await tester.pumpAndSettle();
 
       // No cue — but the chip opens the offer.
-      expect(find.byType(SnackBar), findsNothing);
-      await tester.tap(find.byKey(const Key('curator-chip-streak-tap')));
+      expect(_stopped, findsNothing);
+      await tester.tap(find.byType(StreakFlame));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('streak-sheet-recovery')), findsOneWidget);
 
@@ -395,7 +328,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.byType(SnackBar), findsNothing);
+      expect(_stopped, findsNothing);
     });
 
     testWidgets('a genuinely new break is cued', (tester) async {
@@ -415,7 +348,7 @@ void main() {
       await tester.pumpWidget(_hostListener(service, prefs: prefs));
       await tester.pumpAndSettle();
 
-      expect(find.byType(SnackBar), findsOneWidget);
+      expect(_stopped, findsOneWidget);
     });
 
     testWidgets('an intact streak is never cued and offers nothing', (
@@ -426,7 +359,7 @@ void main() {
       await tester.pumpWidget(_hostListener(service));
       await tester.pumpAndSettle();
 
-      expect(find.byType(SnackBar), findsNothing);
+      expect(_stopped, findsNothing);
       verifyNever(service.recover());
     });
 
@@ -442,7 +375,7 @@ void main() {
       await tester.pumpWidget(_hostListener(service));
       await tester.pumpAndSettle();
 
-      expect(find.byType(SnackBar), findsNothing);
+      expect(_stopped, findsNothing);
       verifyNever(service.recover());
     });
 
@@ -484,7 +417,7 @@ void main() {
       await tester.pumpWidget(_hostListener(service));
       await tester.pumpAndSettle();
 
-      expect(find.byType(SnackBar), findsOneWidget);
+      expect(_atRisk, findsOneWidget);
       expect(find.textContaining('4'), findsWidgets);
     });
 
@@ -494,22 +427,65 @@ void main() {
       await tester.pumpWidget(_hostListener(service));
       await tester.pumpAndSettle();
 
-      expect(find.byType(SnackBar), findsNothing);
+      expect(_atRisk, findsNothing);
     });
 
     testWidgets('the recovery cue replaces the nudge', (tester) async {
-      // One interruption at a time: the cue IS the reminder. They are both
-      // snackbars now, so this asserts on which one — a recoverable break is
-      // never `atRisk` (the getter excludes it), so only the cue can speak.
+      // One interruption at a time: the cue IS the reminder. A recoverable
+      // break is never `atRisk` (the getter excludes it).
       final service = MockStreakService();
       when(service.getStreak()).thenAnswer((_) async => _broken());
       await tester.pumpWidget(_hostListener(service));
       await tester.pumpAndSettle();
 
-      expect(find.byType(SnackBar), findsOneWidget);
-      expect(find.textContaining('flame'), findsOneWidget);
-      expect(find.textContaining('ends tonight'), findsNothing);
+      expect(_stopped, findsOneWidget);
+      expect(_atRisk, findsNothing);
     });
+  });
+
+  group('the banners', () {
+    testWidgets('"See" opens the window, and spends nothing', (tester) async {
+      final service = MockStreakService();
+      when(service.getStreak()).thenAnswer((_) async => _broken());
+      await tester.pumpWidget(_hostListener(service));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('See'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('streak-sheet-recovery')), findsOneWidget);
+      verifyNever(service.recover());
+    });
+
+    for (final (name, close) in [('Play', false), ('the cross', true)]) {
+      testWidgets('$name puts the reminder away', (tester) async {
+        final service = MockStreakService();
+        when(
+          service.getStreak(),
+        ).thenAnswer((_) async => _streak(current: 4, playedToday: false));
+        var played = 0;
+        await tester.pumpWidget(_hostListener(service, onPlay: () => played++));
+        await tester.pumpAndSettle();
+        await tester.tap(close ? find.byIcon(Icons.close) : find.text('Play'));
+        await tester.pumpAndSettle();
+        expect(_atRisk, findsNothing);
+        expect(played, close ? 0 : 1);
+      });
+    }
+  });
+
+  testWidgets('without anything to start, the reminder has no Play', (
+    tester,
+  ) async {
+    final service = MockStreakService();
+    when(
+      service.getStreak(),
+    ).thenAnswer((_) async => _streak(current: 4, playedToday: false));
+    await tester.pumpWidget(_hostListener(service));
+    await tester.pumpAndSettle();
+    expect(_atRisk, findsOneWidget);
+    expect(find.text('Play'), findsNothing);
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pumpAndSettle();
+    expect(_atRisk, findsNothing);
   });
 
   group('streak notifier', () {

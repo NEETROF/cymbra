@@ -17,6 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:music/l10n/gen/app_localizations.dart';
 import 'package:music/notation/notation_help_content.dart';
 import 'package:music/painters/staff_hit_index.dart';
+import 'package:music/state/note_ornament.dart';
 
 /// One descriptor per SymbolKind, so the totality assertion covers every kind a
 /// painter can record.
@@ -45,6 +46,14 @@ const _oneOfEachKind = <SymbolDescriptor>[
   SymbolDescriptor.segno(),
   SymbolDescriptor.coda(),
   SymbolDescriptor.jump(words: 'D.C. al Fine'),
+  SymbolDescriptor.openHiHat(),
+  SymbolDescriptor.ornament(
+    ornament: NoteOrnament(
+      kind: OrnamentKind.trill,
+      note: OrnamentNote(pitch: 78, diatonic: 38),
+      above: OrnamentNote(pitch: 79, diatonic: 39),
+    ),
+  ),
 ];
 
 void main() {

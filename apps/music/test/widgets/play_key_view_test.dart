@@ -25,6 +25,7 @@ import 'package:music/src/rust/api/midi.dart' show MidiEvent, MidiEventKind;
 import 'package:music/widgets/play_key_view.dart';
 
 import '../support/fakes.dart';
+import '../support/lesson_driver.dart';
 import '../support/prefs_fakes.dart';
 
 class _FakeCourses implements CourseCatalogService {
@@ -104,6 +105,19 @@ void main() {
     expect(find.text('Play middle C'), findsOneWidget);
     // Not yet advanced to the next step.
     expect(find.text('done'), findsNothing);
+  });
+
+  testWidgets('middle C is the C nearest the middle of the keyboard shown', (
+    tester,
+  ) async {
+    await pump(tester);
+    final layout = LessonDriver(tester).keyboard('playkey-keyboard').layout;
+    double away(int pitch) => (layout.centerX(pitch) - layout.width / 2).abs();
+    expect((layout.lowPitch, layout.highPitch), (48, 71));
+    expect(away(60), lessThan(away(48)));
+    await LessonDriver(tester).press('playkey-keyboard', 60);
+    await tester.pumpAndSettle(const Duration(milliseconds: 500));
+    expect(find.text('done'), findsOneWidget);
   });
 
   testWidgets('playing the target note (via MIDI) advances the lesson', (

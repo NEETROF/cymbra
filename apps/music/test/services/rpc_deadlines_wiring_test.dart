@@ -133,7 +133,7 @@ void main() {
     await expectDeadline(
       '$svc/GetCourseProgress',
       kInteractiveDeadline,
-      () => container.read(courseProgressServiceProvider).completedCourseIds(),
+      () => container.read(courseProgressServiceProvider).progress(),
     );
     await expectDeadline(
       '$svc/GetMyScoreRating',
@@ -171,6 +171,11 @@ void main() {
       '/cymbra.music.v1.PlayService/GetPlayActivity',
       kInteractiveDeadline,
       () => container.read(playSyncServiceProvider).getPlayActivity('u'),
+    );
+    await expectDeadline(
+      '/cymbra.music.v1.PlayService/ListPlayedPieces',
+      kInteractiveDeadline,
+      () => container.read(playSyncServiceProvider).playedPieces(),
     );
     await expectDeadline(
       '/cymbra.music.v1.PlayService/GetStreak',

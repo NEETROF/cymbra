@@ -39,6 +39,7 @@ light theme as well as a dark one.
 - `music-app-settings`: one settings page, with or without an account.
 - `music-sound-pictures`: the picture and the title shown for each sound, and the default ones.
 - `music-home`: what the first screen shows, and the pieces suggested to a new player.
+- `music-ornaments`: trills, mordents and turns are drawn, explained and never punished.
 
 ### Modified Capabilities
 
@@ -66,6 +67,8 @@ Other screen behaviours stay as specified.
 - **site**: the showcase video and images show the old look and need a refresh afterwards.
 - **Music catalogue** (`backend/music`): one optional field on a font, added to the listing and to the
   admin update; a migration. Additive for installed apps.
+- **Collections** (`backend/music`): catalogue pieces filed in them, with three calls and a migration of
+  their own. Additive too, and deployed before the app that uses them.
 - **Back office**: a picture choice in the sound form.
 - **ID / Live**: no server change; the Music app words the actions on the shared account differently.
 - Needs `remove-music-rating-deck` first, and `add-music-opening-notes` for the cards. Independent of `open-music-pieces-directly`;

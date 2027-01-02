@@ -74,3 +74,23 @@ Stream<LicenseEntry> _collectRustLicenseNotices() async* {
     yield entry;
   }
 }
+
+/// The fonts shipped in the app, with the licence that travels with each.
+const Map<String, String> fontLicenceAssetPaths = {
+  'Bravura': 'assets/fonts/OFL.txt',
+  'Bricolage Grotesque': 'assets/fonts/BricolageGrotesque-OFL.txt',
+  'Instrument Sans': 'assets/fonts/InstrumentSans-OFL.txt',
+};
+
+/// Registers the licences of the bundled fonts (change:
+/// restyle-music-app). Call once at startup, before `runApp`.
+void registerFontLicenseNotices() {
+  LicenseRegistry.addLicense(() async* {
+    for (final MapEntry(key: font, value: path)
+        in fontLicenceAssetPaths.entries) {
+      yield LicenseEntryWithLineBreaks([
+        font,
+      ], await rootBundle.loadString(path));
+    }
+  });
+}

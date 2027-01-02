@@ -17,6 +17,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../components/answer_tiles.dart';
 import '../courses/course_manifest.dart';
 import '../courses/lesson_pitch.dart';
 import '../courses/lesson_rhythm.dart';
@@ -24,22 +25,24 @@ import '../courses/lesson_sounder.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../services/audio_service.dart';
 import '../state/note_label.dart' show NoteFigure;
-import '../theme/cymbra_theme.dart';
+import '../painters/piano_layout.dart';
+import 'lesson_frame.dart';
 import 'lesson_staff.dart';
-import 'reading_aid.dart' show namingConventionOf;
 
 /// A course `nameNote` drill (change: add-notation-courses, schema v2): one
 /// note at a time on a [LessonStaff], named among localized chips.
 ///
 /// The choices are **deterministic** — the correct name plus the adjacent
 /// *degrees* as naturals (degree −1, +1, +2, octave-adjusted to stay on the
-/// piano), rotated by the queue position so the correct chip moves around
+/// piano), after the look-alikes of a note with a sign, rotated by the queue position so the correct chip moves around
 /// without any randomness. Tapping **any** chip sounds its pitch (browsing the
 /// answers is ear training), through the [LessonSounder] audition seam
 /// captured in `initState` — the sanctioned audition-widget pattern — so no
 /// timer or voice can outlive the widget. A wrong attempt flashes the error
 /// fill (never a success colour) and forfeits `flawless`; [onCompleted] fires
 /// exactly once, after the check + chime completion beat.
+///
+/// Drawings: `Refonte-lecon-nommer-*`.
 class NameNoteView extends ConsumerStatefulWidget {
   const NameNoteView({
     super.key,
@@ -118,17 +121,37 @@ class _NameNoteViewState extends ConsumerState<NameNoteView> {
     return LessonPitch(diatonic - octave * 7, 0, octave);
   }
 
-  /// The chips for the current note: the target (keeping its spelling) plus
-  /// its neighbor degrees as naturals, rotated by the queue position so the
+  /// What an altered [target] is mistaken for: the same note without its sign,
+  /// and a neighbour with the same sign. Were it the only answer with a sign, it
+  /// could be picked without reading the staff.
+  static List<LessonPitch> _lookalikes(LessonPitch target) {
+    LessonPitch altered(int offset) {
+      final near = _neighborOf(target, offset);
+      return LessonPitch(near.step, target.alter, near.octave);
+    }
+
+    return [
+      _neighborOf(target, 0),
+      [1, -1, 2, -2]
+          .map(altered)
+          .firstWhere(
+            (pitch) => PianoLayout.isBlack(pitch.midi),
+            orElse: () => altered(1),
+          ),
+    ];
+  }
+
+  /// The chips for the current note: the target (keeping its spelling), the
+  /// look-alikes of an altered one, then its neighbor degrees as naturals, rotated by the queue position so the
   /// correct chip moves around — all deterministic, no randomness.
   List<({LessonPitch pitch, bool correct})> _choices() {
     final target = _current;
     final count = widget.block.choiceCount.clamp(2, 4);
-    final list = <LessonPitch>[target];
-    for (final offset in const [-1, 1, 2]) {
-      if (list.length >= count) break;
-      list.add(_neighborOf(target, offset));
-    }
+    final list = [
+      target,
+      if (target.alter != 0) ..._lookalikes(target),
+      for (final offset in const [-1, 1, 2]) _neighborOf(target, offset),
+    ].take(count).toList();
     final rot = _queueIndex % list.length;
     final rotated = [...list.sublist(rot), ...list.sublist(0, rot)];
     return [for (final p in rotated) (pitch: p, correct: p == target)];
@@ -174,90 +197,39 @@ class _NameNoteViewState extends ConsumerState<NameNoteView> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final lang = Localizations.localeOf(context).languageCode;
-    final naming = namingConventionOf(context);
     final b = widget.block;
     final note = _current;
     final choices = _choices();
     final prompt = resolveInline(b.prompt, lang);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                prompt.isEmpty ? l10n.lessonYourTurn : prompt,
-                style: const TextStyle(
-                  color: CymbraColors.onSurface,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
+    final found = _advancing || _done;
+    return LessonFrame(
+      prompt: prompt.isEmpty ? l10n.lessonYourTurn : prompt,
+      body: LessonStaff(
+        clef: b.clef ?? note.nearestClef,
+        keyFifths: b.keyFifths,
+        elements: [
+          LessonStaffElement(
+            pitch: note,
+            fig: const RhythmFigure(NoteFigure.quarter),
+          ),
+        ],
+        marks: {if (found) 0: StaffMark.right},
+      ),
+      answer: AnswerTiles(
+        answers: [
+          for (final (i, choice) in choices.indexed)
+            Answer(
+              key: Key('namenote-chip-$i'),
+              label: lessonNoteName(context, choice.pitch.name),
+              onPressed: () => _tapChip(i, choice),
+              tone: found && choice.correct
+                  ? AnswerTone.right
+                  : _wrongIndex == i
+                  ? AnswerTone.wrong
+                  : AnswerTone.neutral,
             ),
-            if (_done)
-              const Icon(Icons.check_circle, color: CymbraColors.tertiary),
-          ],
-        ),
-        const SizedBox(height: 12),
-        LessonStaff(
-          clef: b.clef ?? note.nearestClef,
-          keyFifths: b.keyFifths,
-          elements: [
-            LessonStaffElement(
-              pitch: note,
-              fig: const RhythmFigure(NoteFigure.quarter),
-            ),
-          ],
-          elementColors: {if (_advancing || _done) 0: CymbraColors.tertiary},
-        ),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (var i = 0; i < choices.length; i++)
-              OutlinedButton(
-                key: Key('namenote-chip-$i'),
-                onPressed: () => _tapChip(i, choices[i]),
-                style: OutlinedButton.styleFrom(
-                  backgroundColor: (_advancing || _done) && choices[i].correct
-                      ? CymbraColors.tertiary.withValues(alpha: 0.15)
-                      : (_wrongIndex == i
-                            ? CymbraColors.error.withValues(alpha: 0.12)
-                            : null),
-                ),
-                child: Text(
-                  choices[i].pitch.name.label(
-                    solfege: naming.solfege,
-                    frenchRe: naming.frenchRe,
-                  ),
-                  style: const TextStyle(color: CymbraColors.onSurface),
-                ),
-              ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            for (var i = 0; i < b.notes.length; i++)
-              Container(
-                key: Key('namenote-dot-$i'),
-                width: 8,
-                height: 8,
-                margin: const EdgeInsets.only(right: 6),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: _done || i < _queueIndex
-                      ? CymbraColors.tertiary
-                      : (i == _queueIndex
-                            ? CymbraColors.primary
-                            : CymbraColors.surfaceContainerHighest),
-                ),
-              ),
-          ],
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

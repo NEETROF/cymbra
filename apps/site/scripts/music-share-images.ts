@@ -1,16 +1,16 @@
 // Generates the share preview of each Music page (change: add-site-music-showcase, D5):
-// `yarn gen:music-share` (`yarn gen:music-share it` for one language). A 1200×630 image per language — the iPad staff capture,
-// cropped, under the page's headline — written to `src/assets/music/<lang>/share.png`
+// `yarn gen:music-share` (`yarn gen:music-share it` for one language). A 1200×630 image per language — the page's headline over
+// the iPad staff capture, in the app's light colours and fonts — written to `src/assets/music/<lang>/share.png`
 // and committed, so the build stays a pure copy. Vite gives the built file a content
 // hash, so a new image is a new URL and no chat app keeps showing the old one.
 
-import { mkdirSync } from "node:fs";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import sharp from "sharp";
 import { LANGS, isLang, type Lang } from "../src/lib/i18n.ts";
 import {
-  CAPTURE_SOURCE,
+  CAPTURE_SOURCES,
   MEDIA_DIR,
   SHARE_COPY,
   SHARE_FILE,
@@ -22,51 +22,39 @@ const site = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const store = resolve(site, "../music/store");
 const W = SHARE_WIDTH;
 const H = SHARE_HEIGHT;
-/** Where the crop starts in the capture scaled to `W` wide (2752×2064 → 1200×900). */
-const STAFF_TOP = 200;
+/** The app's own fonts, read from the app: the page's woff2 are for browsers. */
+const fonts = resolve(site, "../music/assets/fonts");
+// Named to fontconfig before sharp loads it: its own `fontfile` is ignored where there is no
+// fontconfig setup (macOS), and the text would silently fall back to another font.
+const fontconfig = resolve(mkdtempSync(resolve(tmpdir(), "music-share-")), "fonts.conf");
+writeFileSync(fontconfig, `<fontconfig><dir>${fonts}</dir><cachedir>${dirname(fontconfig)}</cachedir></fontconfig>`);
+process.env.FONTCONFIG_FILE = fontconfig;
+process.env.PANGOCAIRO_BACKEND = "fontconfig";
+const { default: sharp } = await import("sharp");
+const MARGIN = 64;
 
-const escape = (s: string) =>
-  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const escape = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-/** Splits a headline into lines of at most `max` characters, on word boundaries. */
-function wrap(text: string, max: number): string[] {
-  const lines: string[] = [];
-  let line = "";
-  for (const word of text.split(" ")) {
-    if (line && (line + " " + word).length > max) {
-      lines.push(line);
-      line = word;
-    } else line = line ? `${line} ${word}` : word;
-  }
-  if (line) lines.push(line);
-  return lines;
+/** One line or paragraph of text as an image, in one of the app's fonts. */
+async function text(words: string, font: { name: string; weight: number; px: number; color: string }) {
+  const { name, weight, px, color } = font;
+  const { data, info } = await sharp({
+    text: {
+      // 72 dpi: one point is one pixel. Pango's sizes are in 1024ths of a point.
+      text: `<span foreground="${color}" font_weight="${weight}" size="${px * 1024}">${escape(words)}</span>`,
+      font: name,
+      width: 940, // no word alone on the headline's second line
+      dpi: 72,
+      rgba: true,
+    },
+  })
+    .png()
+    .toBuffer({ resolveWithObject: true });
+  return { input: data, height: info.height };
 }
 
-function overlay(headline: string, sub: string): Buffer {
-  const lines = wrap(headline, 30);
-  const lineHeight = 64;
-  const top = H - 70 - 44 - lines.length * lineHeight;
-  const text = lines
-    .map((l, i) => `<text x="64" y="${top + (i + 1) * lineHeight - 12}" class="h">${escape(l)}</text>`)
-    .join("");
-  return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">
-  <defs>
-    <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0.45" stop-color="#0d0f14" stop-opacity="0"/>
-      <stop offset="0.62" stop-color="#0d0f14" stop-opacity="0.96"/>
-    </linearGradient>
-    <style>
-      .k { font: 600 26px "Helvetica Neue", Arial, sans-serif; fill: #35d0a5; letter-spacing: 3px; }
-      .h { font: 700 54px "Helvetica Neue", Arial, sans-serif; fill: #e7e9ee; }
-      .s { font: 400 28px "Helvetica Neue", Arial, sans-serif; fill: #9aa3b2; }
-    </style>
-  </defs>
-  <rect width="${W}" height="${H}" fill="url(#fade)"/>
-  <text x="64" y="${top - 18}" class="k">CYMBRA MUSIC</text>
-  ${text}
-  <text x="64" y="${H - 56}" class="s">${escape(sub)}</text>
-</svg>`);
-}
+/** The part of the staff capture (2752×2064) on the score's paper, both staves in its middle. */
+const PAPER = { left: 44, top: 430, width: 2664 };
 
 // The languages to make, every one by default: `yarn gen:music-share it` makes Italian's
 // files alone, so that adding a language moves none of the others' (change:
@@ -79,16 +67,25 @@ const langs: readonly Lang[] = asked.length ? (asked as Lang[]) : LANGS;
 
 for (const lang of langs) {
   const { headline, sub } = SHARE_COPY[lang];
-  const capture = resolve(store, CAPTURE_SOURCE, lang, "03_staff.png");
+  const capture = resolve(store, CAPTURE_SOURCES.tablet, lang, "03_staff.png");
   const out = resolve(site, MEDIA_DIR, lang, SHARE_FILE);
   mkdirSync(dirname(out), { recursive: true });
-  // Full width, then the band holding the staff: it sits mid-capture, and the bottom
-  // of the preview belongs to the headline.
-  const scaled = await sharp(capture).resize({ width: W }).toBuffer();
-  await sharp(scaled)
-    .extract({ left: 0, top: STAFF_TOP, width: W, height: H })
-    .composite([{ input: overlay(headline, sub) }])
-    .png({ compressionLevel: 9 })
+  const title = await text(headline, { name: "Bricolage Grotesque", weight: 800, px: 58, color: "#1d1726" });
+  const line = await text(sub, { name: "Instrument Sans", weight: 500, px: 28, color: "#5d5369" });
+  const subTop = 52 + title.height + 18;
+  const bandTop = subTop + line.height + 40;
+  const bandHeight = H - bandTop;
+  const band = await sharp(capture)
+    .extract({ ...PAPER, height: Math.round((bandHeight * PAPER.width) / W) })
+    .resize({ width: W, height: bandHeight, fit: "fill" })
+    .toBuffer();
+  await sharp({ create: { width: W, height: H, channels: 3, background: "#e8e4ee" } })
+    .composite([
+      { input: title.input, left: MARGIN, top: 52 },
+      { input: line.input, left: MARGIN, top: subTop },
+      { input: band, left: 0, top: bandTop },
+    ])
+    .png({ compressionLevel: 9, palette: true })
     .toFile(out);
   console.log(`${lang}: ${out}`);
 }

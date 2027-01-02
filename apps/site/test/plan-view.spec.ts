@@ -7,10 +7,8 @@ import {
   humanError,
   manageAction,
   planSummary,
-  productLabel,
   redeemError,
   redeemOutcome,
-  transactionFromQuery,
 } from "../src/lib/plan-view";
 import { readConfig } from "../src/lib/config";
 import { formatDate, t } from "../src/lib/i18n";
@@ -26,9 +24,6 @@ const free: PlanView = {
   trial_ends_at: null,
   betas: [],
   managed_on: null,
-  can_purchase_here: true,
-  purchase_channel: "web",
-  products: ["premium_monthly", "premium_yearly"],
   unlocks: [],
 };
 
@@ -81,19 +76,16 @@ describe("redeem outcome", () => {
 });
 
 describe("query prefill", () => {
-  it("reads and normalizes ?code=, and _ptxn", () => {
+  it("reads and normalizes ?code=", () => {
     expect(codeFromQuery("?code=abcd-efgh")).toBe("ABCD-EFGH");
     expect(codeFromQuery("code= x ")).toBe("X");
     expect(codeFromQuery("?other=1")).toBe("");
     expect(codeFromQuery("")).toBe("");
-    expect(transactionFromQuery("?_ptxn=txn_01h")).toBe("txn_01h");
-    expect(transactionFromQuery("?_ptxn=")).toBeNull();
-    expect(transactionFromQuery("")).toBeNull();
   });
 });
 
 describe("account: manage action per channel", () => {
-  it("web row → portal, store rows → the store page, free + open channel → purchase, else none", () => {
+  it("web row → portal, store rows → the store page, nothing to buy otherwise", () => {
     expect(manageAction("fr", { ...free, plan: "premium", source: "web", managed_on: "web" })).toEqual({
       kind: "portal",
     });
@@ -107,8 +99,7 @@ describe("account: manage action per channel", () => {
     expect(google.kind).toBe("store");
     if (google.kind === "store") expect(google.url).toContain("play.google.com");
 
-    expect(manageAction("en", free)).toEqual({ kind: "purchase", products: ["premium_monthly", "premium_yearly"] });
-    expect(manageAction("en", { ...free, can_purchase_here: false, products: [] })).toEqual({ kind: "none" });
+    expect(manageAction("en", free)).toEqual({ kind: "none" });
   });
 
   it("summarizes the plan: free, premium renewing, cancelled with rights-end, trial", () => {
@@ -152,30 +143,19 @@ describe("account: manage action per channel", () => {
     expect(trial.lines.some((l) => l.includes("Bêta Premium"))).toBe(true);
     expect(trial.lines[0]).toBe(t("fr", "rightsEndOn", { date: formatDate("fr", "2026-11-14T00:00:00Z") }));
   });
-
-  it("labels the known products", () => {
-    expect(productLabel("fr", "premium_monthly")).toBe(t("fr", "productMonthly"));
-    expect(productLabel("en", "pri_yearly_01")).toBe(t("en", "productYearly"));
-    expect(productLabel("en", "pri_x")).toBe("pri_x");
-  });
 });
 
 describe("config", () => {
-  it("hides providers without a client id and defaults the API url + production env", () => {
+  it("hides providers without a client id and defaults the API url", () => {
     const c = readConfig({} as ImportMetaEnv);
     expect(c.googleClientId).toBeNull();
     expect(c.appleClientId).toBeNull();
-    expect(c.paddleEnv).toBe("production");
     expect(c.apiUrl).toBe("http://localhost:8081");
     const d = readConfig({
       PUBLIC_API_URL: "https://api.cymbra.app",
       PUBLIC_GOOGLE_CLIENT_ID: "g",
-      PUBLIC_PADDLE_ENV: "sandbox",
-      PUBLIC_PADDLE_CLIENT_TOKEN: " test_tok ",
     } as ImportMetaEnv);
     expect(d.googleClientId).toBe("g");
-    expect(d.paddleEnv).toBe("sandbox");
-    expect(d.paddleClientToken).toBe("test_tok");
   });
 });
 

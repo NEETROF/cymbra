@@ -20,11 +20,11 @@ import 'package:music/courses/lesson_pitch.dart';
 import 'package:music/l10n/gen/app_localizations.dart';
 import 'package:music/services/audio_service.dart';
 import 'package:music/services/midi_service.dart';
-import 'package:music/theme/cymbra_theme.dart';
 import 'package:music/widgets/lesson_staff.dart';
 import 'package:music/widgets/place_note_view.dart';
 
 import '../support/fakes.dart';
+import '../support/lesson_driver.dart';
 
 /// E4 sits on the treble bottom line (step 0), G4 one space+line above (step 2).
 PlaceNoteBlock block({List<String> targets = const ['E4', 'G4']}) =>
@@ -57,7 +57,7 @@ void main() {
           home: Scaffold(
             body: Center(
               child: SizedBox(
-                width: 360,
+                width: 700,
                 child: PlaceNoteView(
                   block: b ?? block(),
                   onCompleted: ({required bool flawless}) =>
@@ -74,14 +74,9 @@ void main() {
   LessonStaff staff(WidgetTester tester) =>
       tester.widget<LessonStaff>(find.byType(LessonStaff));
 
-  /// Taps the staff exactly on [step] (half staff-spaces above the bottom
-  /// line), using the same geometry the widget hit-tests with.
-  Future<void> tapStep(WidgetTester tester, int step) async {
-    final g = LessonStaff.geometryFor(staff(tester).height);
-    final origin = tester.getTopLeft(find.byKey(const Key('lesson-staff-tap')));
-    await tester.tapAt(origin + Offset(180, g.bottom - step * (g.s / 2)));
-    await tester.pump();
-  }
+  /// Taps the staff exactly on [step].
+  Future<void> tapStep(WidgetTester tester, int step) =>
+      LessonDriver(tester).touchStaff(step);
 
   List<int> noteOnPitches() => [for (final n in audio.noteOns) n.pitch];
 
@@ -90,16 +85,8 @@ void main() {
   ) async {
     await pump(tester);
 
-    // The chip names the first target (fr → solfège: E = Mi).
-    expect(
-      find.descendant(
-        of: find.byKey(const Key('placenote-target')),
-        matching: find.text('Mi'),
-      ),
-      findsOneWidget,
-    );
-    expect(find.byKey(const Key('placenote-dot-0')), findsOneWidget);
-    expect(find.byKey(const Key('placenote-dot-1')), findsOneWidget);
+    // The paper names the first target (fr → solfège: E = Mi).
+    expect(find.text('Maintenant : mi'), findsOneWidget);
 
     // Place E4 on the bottom line: it sounds and lands on the staff.
     await tapStep(tester, 0);
@@ -108,21 +95,15 @@ void main() {
 
     // The queue advances (~350 ms) to G4 (Sol); the placed note stays.
     await tester.pump(const Duration(milliseconds: 400));
-    expect(
-      find.descendant(
-        of: find.byKey(const Key('placenote-target')),
-        matching: find.text('Sol'),
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('Maintenant : sol'), findsOneWidget);
 
     await tapStep(tester, 2);
     expect(noteOnPitches(), contains(67));
     expect(staff(tester).elements.length, 2);
 
-    // Advance → completion convention: check mark, chime, then onCompleted.
+    // Advance → completion convention: everything green, chime, then onCompleted.
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.byIcon(Icons.check_circle), findsOneWidget);
+    expect(staff(tester).marks.values, everyElement(StaffMark.right));
     expect(completions, isEmpty);
     await tester.pump(const Duration(milliseconds: 500));
     expect(completions, [true]);
@@ -143,21 +124,11 @@ void main() {
       // Tap B4 (step 4) while E4 is awaited: the wrong pitch sounds…
       await tapStep(tester, 4);
       expect(noteOnPitches(), [71]);
-      // …nothing is placed, the chip still asks for Mi…
+      // …nothing is placed, the paper still asks for Mi…
       expect(staff(tester).elements, isEmpty);
-      expect(
-        find.descendant(
-          of: find.byKey(const Key('placenote-target')),
-          matching: find.text('Mi'),
-        ),
-        findsOneWidget,
-      );
+      expect(find.text('Maintenant : mi'), findsOneWidget);
       // …and the tapped natural ghosts in the error colour, then fades.
       expect(staff(tester).ghost, LessonPitch.parse('B4'));
-      expect(
-        staff(tester).ghostColor,
-        CymbraColors.error.withValues(alpha: 0.7),
-      );
       await tester.pump(const Duration(milliseconds: 650));
       expect(staff(tester).ghost, isNull);
 

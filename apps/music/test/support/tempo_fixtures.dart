@@ -97,6 +97,8 @@ ScoreDocument tempoFixtureDocument(String name) {
       ),
     },
     instrumentId: n['instrument_id'] as String?,
+    isHidden: n['is_hidden'] as bool,
+    isMeasureRest: n['is_measure_rest'] as bool,
   );
   return ScoreDocument(
     meta: ScoreMeta(title: name),

@@ -52,7 +52,8 @@ fn fallback(measures: &[NotationMeasure]) -> Vec<PlayedMeasure> {
 /// Volta coverage: for each measure, the bracket numbers covering it (a
 /// bracket spans from its `start` to the measure carrying `stop`/
 /// `discontinue`, inclusive), plus the highest number of the bracket *group*
-/// (adjacent brackets — "1." then "2.") for the passes-beyond-last rule.
+/// (adjacent brackets — "1." then "2.") for the passes-beyond-last rule. An
+/// ending left unmarked after the last bracket counts as one more number.
 /// `None` on overlapping or unterminated brackets.
 type VoltaCoverage = (Vec<Option<Vec<u32>>>, Vec<u32>);
 
@@ -93,6 +94,13 @@ fn volta_coverage(measures: &[NotationMeasure]) -> Option<VoltaCoverage> {
                 max = max.max(*v);
             }
             i += 1;
+        }
+        // A first ending engraved alone: its last measure repeats once more
+        // than the brackets account for and music follows, so what follows IS
+        // the next ending. Counting it in the group makes the last pass skip
+        // the bracket instead of replaying it.
+        if i < n && measures[i - 1].repeats.backward_times == max + 1 {
+            max += 1;
         }
         for g in &mut group_max[start..i] {
             *g = max;
@@ -323,6 +331,19 @@ mod tests {
         );
         let xml = piece(&[&m0, &v1, &v2, NOTE]);
         assert_eq!(order(&xml), vec![0, 1, 0, 2, 3]);
+    }
+
+    #[test]
+    fn first_ending_engraved_alone_is_skipped_on_the_last_pass() {
+        // m0 (repeated) | m1 volta 1 + backward | m2, no bracket
+        let v1 = format!(
+            r#"<barline location="left"><ending number="1" type="start"/></barline>{NOTE}<barline location="right"><ending number="1" type="stop"/><repeat direction="backward"/></barline>"#
+        );
+        let xml = piece(&[NOTE, &v1, NOTE]);
+        assert_eq!(order(&xml), vec![0, 1, 0, 2]);
+        // Nothing follows: there is no other ending to go to, so it replays.
+        let last = piece(&[NOTE, &v1]);
+        assert_eq!(order(&last), vec![0, 1, 0, 1]);
     }
 
     #[test]

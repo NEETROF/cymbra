@@ -160,6 +160,9 @@ NoteEvent noteEvent({
   Tuplet? tuplet,
   Unpitched? unpitched,
   String? instrumentId,
+  bool isHidden = false,
+  bool isMeasureRest = false,
+  Ornament? ornament,
 }) => NoteEvent(
   staff: staff,
   voice: voice,
@@ -182,6 +185,9 @@ NoteEvent noteEvent({
   lyric: lyric,
   unpitched: unpitched,
   instrumentId: instrumentId,
+  isHidden: isHidden,
+  isMeasureRest: isMeasureRest,
+  ornament: ornament,
 );
 
 /// A treble document with a phrase slur over four notes and a tie between the
@@ -267,6 +273,8 @@ ScoreDocument sampleBeamedDocument() {
     stem: StemDir.up,
     beams: beams ?? const [],
     lyric: null,
+    isHidden: false,
+    isMeasureRest: false,
   );
   return ScoreDocument(
     tempoMap: [],
@@ -422,6 +430,51 @@ List<TempoChange> steadyTempo(double bpm) => [
 /// eighths + a snare on beat 2 in voice 1 (hands, stems up), the kick on
 /// beats 1 and 3 in voice 2 (feet) — under a percussion clef, with the
 /// part-list instrument table resolved (GM numbers already 0-based).
+/// One bar that strikes each of [pieces] once, in General MIDI numbers.
+ScoreDocument drumDocumentOf(List<int> pieces) {
+  final base = sampleDrumDocument();
+  final bar = base.measures.single;
+  return ScoreDocument(
+    tempoMap: base.tempoMap,
+    mainTempo: base.mainTempo,
+    playOrder: base.playOrder,
+    meta: base.meta,
+    staves: base.staves,
+    attributes: base.attributes,
+    instruments: [
+      for (final gm in pieces)
+        InstrumentDecl(id: 'P1-I$gm', name: 'Piece $gm', gmNumber: gm),
+    ],
+    measures: [
+      NotationMeasure(
+        repeats: bar.repeats,
+        index: bar.index,
+        clefs: bar.clefs,
+        keyFifths: bar.keyFifths,
+        time: bar.time,
+        minWidth: bar.minWidth,
+        columns: bar.columns,
+        directions: bar.directions,
+        notes: [
+          for (final (i, gm) in pieces.indexed)
+            noteEvent(
+              positionDivisions: i,
+              durationDivisions: 1,
+              noteType: 'eighth',
+              unpitched: Unpitched(
+                displayStep: 'G',
+                displayOctave: 5,
+                gmNumber: gm,
+                headClass: HeadClass.x,
+              ),
+              instrumentId: 'P1-I$gm',
+            ),
+        ],
+      ),
+    ],
+  );
+}
+
 ScoreDocument sampleDrumDocument() => ScoreDocument(
   tempoMap: steadyTempo(120),
   mainTempo: 120,

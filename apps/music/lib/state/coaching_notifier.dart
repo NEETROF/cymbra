@@ -36,9 +36,11 @@ enum CoachHint {
   /// The guided in-context player sequence (D8) has run at least once.
   playerTour('coach_player_tour_seen'),
 
-  /// That staff symbols can be long-pressed for help (change: add-notation-help).
-  /// Shown the first time a score is viewed in the player.
-  notationHelp('coach_notation_help_seen');
+  /// The ornament signs, each explained before the first piece that has it.
+  ornamentTrill('coach_ornament_trill_seen'),
+  ornamentMordent('coach_ornament_mordent_seen'),
+  ornamentLowerMordent('coach_ornament_lower_mordent_seen'),
+  ornamentTurn('coach_ornament_turn_seen');
 
   const CoachHint(this.prefsKey);
 
@@ -46,25 +48,17 @@ enum CoachHint {
   final String prefsKey;
 }
 
-/// One step of the guided player sequence, in the order it is walked. The first
-/// steps point at real controls inside the pre-play setup surface; the last one
-/// points at the transport bar behind it (the setup surface applies its drafts
-/// and closes when the sequence reaches it — see `_CoachStepListener` in the
-/// setup modal).
+/// One step of the guided tour of the player, in the order it is walked.
 enum PlayerCoachStep {
-  /// Picking the piano sound (`piano-sound-selection`).
-  pianoSound,
+  waitMode,
 
-  /// Seeing the connected MIDI instrument / selecting one manually (`midi`).
-  midiDevice,
+  /// Choosing a few measures on the bar.
+  passage,
+  views,
+  settings,
 
-  /// Choosing which hand(s) to play (`hand-selection`).
-  hands,
-
-  /// Rewinding one measure / long-pressing to pick a practice passage
-  /// (change: add-in-game-measure-selection). Lives on the player's transport
-  /// bar, outside the setup surface.
-  measureRewind;
+  /// The long press on a sign of the score.
+  sign;
 
   /// The step after this one, or `null` when this is the last.
   PlayerCoachStep? get next {
@@ -96,6 +90,11 @@ sealed class CoachingState with _$CoachingState {
 
   /// Whether the guided player sequence is currently running.
   bool get tourRunning => step != null;
+
+  /// Whether the tour comes before the next piece: never seen on this device,
+  /// or asked for again in the help.
+  bool get tourWaiting =>
+      loaded && (replayArmed || !seen.contains(CoachHint.playerTour));
 }
 
 /// The coaching controller (D9): owns the "seen" set and the guided-sequence
@@ -140,13 +139,10 @@ class Coaching extends _$Coaching {
     } catch (_) {}
   }
 
-  /// Starts the guided player sequence on the first player visit — or on a
-  /// replay armed from help. A no-op when it is already running, when the flags
-  /// are still loading, or when it has already run and no replay was requested,
-  /// so re-entering the player never re-walks a user who knows the controls.
+  /// Starts the tour when it is waiting ([CoachingState.tourWaiting]); a no-op
+  /// otherwise.
   void startPlayerTour() {
-    if (!state.loaded || state.tourRunning) return;
-    if (state.seen.contains(CoachHint.playerTour) && !state.replayArmed) return;
+    if (state.tourRunning || !state.tourWaiting) return;
     state = state.copyWith(step: PlayerCoachStep.values.first);
   }
 
@@ -166,17 +162,6 @@ class Coaching extends _$Coaching {
   /// shown again (it stays replayable from help).
   void skipTour() {
     if (!state.tourRunning) return;
-    _endTour();
-  }
-
-  /// Called when the pre-play setup surface — home of the sequence's early
-  /// steps — leaves the screen. Ends the sequence so it never points at
-  /// controls that are gone, EXCEPT when it has already advanced to the
-  /// transport measure-rewind step, whose control lives on the player screen
-  /// behind the surface: closing the setup is then precisely what reveals it.
-  void setupSurfaceClosed() {
-    final step = state.step;
-    if (step == null || step == PlayerCoachStep.measureRewind) return;
     _endTour();
   }
 

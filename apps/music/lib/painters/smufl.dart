@@ -12,6 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 /// SMuFL (Standard Music Font Layout) glyph rendering with the Bravura font.
@@ -39,13 +41,21 @@ class Smufl {
 
   // Complete note glyphs (head + stem + flag), for naming a rhythmic figure in
   // running text — the painters build their notes from heads and stems instead.
-  static const String noteDoubleWhole = '\u{E1D0}';
   static const String noteWhole = '\u{E1D2}';
   static const String noteHalfUp = '\u{E1D3}';
   static const String noteQuarterUp = '\u{E1D5}';
   static const String note8thUp = '\u{E1D7}';
   static const String note16thUp = '\u{E1D9}';
-  static const String note32ndUp = '\u{E1DB}';
+
+  /// A small slurred note played just before the next one (`graceNoteAcciacca`).
+  static const String graceNoteStemUp = '\u{E562}';
+
+  // Ornament signs. "Short trill" is the mordent that goes up, the plain sign;
+  // "mordent" is the one with a stroke, which goes down.
+  static const String ornamentTrill = '\u{E566}';
+  static const String ornamentTurn = '\u{E567}';
+  static const String ornamentShortTrill = '\u{E56C}';
+  static const String ornamentMordent = '\u{E56D}';
 
   static const String gClef = '\u{E050}';
   static const String fClef = '\u{E062}';
@@ -63,6 +73,16 @@ class Smufl {
   static const String flag32ndUp = '\u{E244}';
   static const String flag32ndDown = '\u{E245}';
 
+  /// The flag of a lone note taking [count] flags, null without any.
+  static String? flag(int count, {required bool up}) => count < 1
+      ? null
+      : String.fromCharCode(
+          0xE240 + 2 * (math.min(count, 5) - 1) + (up ? 0 : 1),
+        );
+
+  /// How far past the end of the stem the flags reach, in staff spaces.
+  static double flagOvershoot(int count) => .8 * (count - 2).clamp(0, 3);
+
   static const String accidentalFlat = '\u{E260}';
   static const String accidentalNatural = '\u{E261}';
   static const String accidentalSharp = '\u{E262}';
@@ -74,6 +94,13 @@ class Smufl {
   static const String restQuarter = '\u{E4E5}';
   static const String rest8th = '\u{E4E6}';
   static const String rest16th = '\u{E4E7}';
+  static const String rest32nd = '\u{E4E8}';
+  static const String rest64th = '\u{E4E9}';
+  static const String rest128th = '\u{E4EA}';
+
+  /// The rest as long as the note taking [count] flags, from the eighth on.
+  static String shortRest(int count) =>
+      String.fromCharCode(0xE4E6 + count.clamp(1, 5) - 1);
 
   static const String augmentationDot = '\u{E1E7}';
   static const String brace = '\u{E000}';

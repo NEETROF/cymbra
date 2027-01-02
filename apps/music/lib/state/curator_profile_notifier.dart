@@ -17,7 +17,9 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../services/curator_rewards_service.dart';
 import '../services/preferences_service.dart';
+import 'music_data_epoch.dart';
 import 'play_reward_cue.dart';
+import 'profile_asked_again.dart';
 
 part 'curator_profile_notifier.g.dart';
 
@@ -41,9 +43,11 @@ class RewardRevision extends _$RewardRevision {
 class CuratorProfile extends _$CuratorProfile {
   @override
   Future<CuratorRewardsView> build() {
+    ref.watch(musicDataEpochProvider);
     // Refresh when a redeem happened elsewhere (the shop bumps the revision after
     // it persists) — reactive, never invalidated by a sibling.
     ref.listen(rewardRevisionProvider, (_, _) => ref.invalidateSelf());
+    ref.listen(profileAskedAgainProvider, (_, _) => ref.invalidateSelf());
     // Same shape for points earned by PLAYING (change: add-play-rewards): the
     // outbox publishes the award as the ack lands, and the standing (lifetime,
     // level, balance) that this snapshot carries has just moved.
@@ -81,6 +85,7 @@ class CuratorActivitySeen extends _$CuratorActivitySeen {
 
   @override
   Future<DateTime?> build() async {
+    ref.watch(musicDataEpochProvider);
     try {
       final raw = await ref
           .read(preferencesServiceProvider)

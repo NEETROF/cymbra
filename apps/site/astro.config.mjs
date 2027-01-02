@@ -65,7 +65,7 @@ function sitemap() {
 // https://astro.build/config
 export default defineConfig({
   site: 'https://cymbra.app',
-  // Interactive islands (sign-in, code redemption, account, checkout — change:
+  // Interactive islands (sign-in, code redemption, account — change:
   // add-site-account-pages) are Vue components; the rest stays static.
   integrations: [vue(), localised404(), sitemap()],
   image: {

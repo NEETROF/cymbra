@@ -4,7 +4,6 @@ import { WebAuthError, type WebAuthClient } from "@cymbra/web-auth";
 import RedeemIsland from "../src/components/RedeemIsland.vue";
 import AccountIsland from "../src/components/AccountIsland.vue";
 import DeleteAccountIsland from "../src/components/DeleteAccountIsland.vue";
-import CheckoutIsland from "../src/components/CheckoutIsland.vue";
 import { setClientsForTest } from "../src/lib/session";
 import { t } from "../src/lib/i18n";
 import type { PlanView, WebPlansClient } from "../src/lib/web-plans";
@@ -19,9 +18,6 @@ const free: PlanView = {
   trial_ends_at: null,
   betas: [],
   managed_on: null,
-  can_purchase_here: true,
-  purchase_channel: "web",
-  products: ["premium_monthly"],
   unlocks: [],
 };
 
@@ -56,7 +52,6 @@ function fakePlans(over: Partial<WebPlansClient> = {}): WebPlansClient {
       kind: "premium_trial",
       ends_at: "2026-11-14T10:00:00Z",
     })),
-    checkout: vi.fn(async () => ({ checkout_url: "https://cymbra.app/checkout?_ptxn=txn_1" })),
     portal: vi.fn(async () => ({ portal_url: "https://portal.example/s" })),
     deleteAccount: vi.fn(async () => ({ deleted: true })),
     ...over,
@@ -137,12 +132,10 @@ describe("RedeemIsland", () => {
 });
 
 describe("AccountIsland", () => {
-  it("shows the plan and offers the web checkout to a free account on the open web channel", async () => {
+  it("shows a free account its plan and betas, with nothing to buy", async () => {
     const auth = fakeAuth({ refresh: vi.fn(async () => ({ accessToken: "tok-cookie" })) });
     const plans = fakePlans();
     setClientsForTest(auth, plans);
-    const assign = vi.fn();
-    vi.stubGlobal("location", { ...window.location, assign, search: "", origin: "https://cymbra.app" });
     const w = mount(AccountIsland, { props: { lang: "en" } });
     await flushPromises();
     expect(plans.me).toHaveBeenCalledWith("tok-cookie");
@@ -154,16 +147,11 @@ describe("AccountIsland", () => {
     expect(who.text()).toContain(t("en", "methodEmail", { email: "g@example.org" }));
     expect(w.find('[data-testid="plan-title"]').text()).toBe(t("en", "planFree"));
     expect(w.text()).toContain(t("en", "noBetas"));
-    const buy = w.find(".products button");
-    expect(buy.text()).toContain(t("en", "goPremium"));
-    await buy.trigger("click");
-    await flushPromises();
-    expect(plans.checkout).toHaveBeenCalledWith("tok-cookie", "premium_monthly");
-    expect(assign).toHaveBeenCalledWith("https://cymbra.app/checkout?_ptxn=txn_1");
-    vi.unstubAllGlobals();
+    expect(w.find(".manage button, .manage a").exists()).toBe(false);
+    expect(w.text()).not.toContain("Premium");
   });
 
-  it("web subscriber → portal fetched at click time; store subscriber → store link, no purchase", async () => {
+  it("web subscriber → portal fetched at click time; store subscriber → store link", async () => {
     const auth = fakeAuth({ refresh: vi.fn(async () => ({ accessToken: "tok-cookie" })) });
     const web: PlanView = {
       ...free,
@@ -171,8 +159,6 @@ describe("AccountIsland", () => {
       source: "web",
       managed_on: "web",
       ends_at: "2026-09-16T00:00:00Z",
-      can_purchase_here: false,
-      products: [],
       betas: [
         { campaign_key: "midi-drums", campaign_name: "MIDI drums", kind: "feature", joined_at: "2026-08-01T00:00:00Z", ends_at: null },
       ],
@@ -199,24 +185,6 @@ describe("AccountIsland", () => {
     await flushPromises();
     expect(w2.text()).toContain(t("en", "manageStoreApple"));
     expect(w2.find(".manage a").attributes("href")).toContain("apps.apple.com");
-    expect(w2.find(".products").exists()).toBe(false);
-  });
-});
-
-describe("CheckoutIsland", () => {
-  it("explains when there is no transaction to pay", async () => {
-    window.history.replaceState({}, "", "/checkout");
-    const w = mount(CheckoutIsland, { props: { lang: "fr", doneUrl: "/checkout/done" } });
-    await flushPromises();
-    expect(w.find('[data-testid="checkout-missing"]').text()).toBe(t("fr", "checkoutMissing"));
-  });
-
-  it("without a Paddle token, says web checkout is unavailable (no script injected)", async () => {
-    window.history.replaceState({}, "", "/checkout?_ptxn=txn_1");
-    const w = mount(CheckoutIsland, { props: { lang: "en", doneUrl: "/en/checkout/done" } });
-    await flushPromises();
-    expect(w.text()).toBe(t("en", "checkoutUnavailable"));
-    expect(document.querySelector('script[src*="paddle"]')).toBeNull();
   });
 });
 

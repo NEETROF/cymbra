@@ -18,6 +18,7 @@ import 'package:music/services/account_service.dart';
 import 'package:music/services/auth_service.dart';
 import 'package:music/services/catalog_service.dart';
 import 'package:music/services/grpc_client.dart';
+import 'package:music/services/music_data_service.dart';
 import 'package:music/services/play_sync_service.dart';
 import 'package:music/services/profile_service.dart';
 import 'package:music/services/rating_service.dart';
@@ -38,6 +39,7 @@ void main() {
     expect(container.read(authServiceProvider), isA<AuthService>());
     expect(container.read(accountServiceProvider), isA<AccountService>());
     expect(container.read(playSyncServiceProvider), isA<PlaySyncService>());
+    expect(container.read(musicDataServiceProvider), isA<MusicDataService>());
     expect(container.read(profileServiceProvider), isA<ProfileService>());
     expect(container.read(catalogServiceProvider), isA<CatalogService>());
     expect(

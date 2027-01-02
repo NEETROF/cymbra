@@ -12,54 +12,58 @@ Impara piano e batteria
 
 ## Descrizione breve  (Play ≤80)
 
-Impara piano e batteria suonando spartiti veri, con feedback immediato.
+Impara piano e batteria suonando brani veri, al tuo ritmo.
 
 ## Testo promozionale  (App Store ≤170)
 
-Carica spartiti veri, collega la tastiera MIDI o la batteria elettronica — o suona sullo schermo — e lascia che Cymbra ti guidi nota per nota, al tuo ritmo.
+Collega la tastiera o la batteria elettronica, scegli un brano e suona. Cymbra ti aspetta a ogni nota, ti dice cosa è giusto e ti aiuta a rivedere gli errori.
 
 ## Parole chiave  (App Store ≤100, separate da virgole, senza spazi)
 
-batteria,percussioni,pianoforte,spartito,MIDI,tastiera,solfeggio,synthesia,lezioni,brani,musica
+spartito,solfeggio,tastiera,MIDI,lezioni,principianti,brani,ritmo,musica,note,percussioni
 
 ## Descrizione completa  (App Store ≤4000 · Play ≤4000)
 
-Cymbra Music trasforma il tuo dispositivo in un insegnante di piano interattivo. Carica spartiti veri e suona — su una tastiera MIDI collegata o seguendo sullo schermo — mentre Cymbra ti ascolta e ti guida nota per nota.
+Impara piano e batteria suonando brani veri. Collega il tuo strumento e scegli una partitura: Cymbra ti aspetta, ti ascolta e ti mostra i tuoi progressi.
 
-LA MUSICA COME PREFERISCI
-• Notazione classica sul pentagramma per esercitarti nella lettura
-• Note che cadono in stile Synthesia (cascata) per imparare in fretta
-• Cambia vista in qualsiasi momento
+SUONA AL TUO RITMO
+• «Aspettami» ferma la musica finché non suoni la nota giusta
+• Rallenta il brano, o studia una mano alla volta
+• Scegli qualche battuta e ripetila
+• Tre viste per il piano: le note che cadono, il pentagramma che scorre o la partitura intera
 
-IMPARA AL TUO RITMO
-• La Modalità Attesa si ferma finché non suoni la nota giusta — senza stress
-• Esercita la mano sinistra e la destra separatamente, con colori per mano
-• Metronomo integrato per tenere il tempo
+TRE BRANI ALLA VOLTA
+• Tieni tre brani in corso, per finirli davvero
+• Dal 60%, il posto si libera per un nuovo brano
+• I brani che hai suonato restano lì, da risuonare quando vuoi
 
-SEGUI I TUOI PROGRESSI
-• Punteggio in tempo reale su precisione e tempismo
-• Feedback giocoso e un riepilogo della sessione dopo ogni esecuzione
+CAPISCI I TUOI ERRORI
+• Un riepilogo chiaro alla fine di ogni brano
+• Rivedi nota per nota come hai suonato, sulla partitura
+• Studia subito le battute da migliorare
+
+UN PERCORSO PER LEGGERE LA MUSICA
+• Lezioni brevi, dalle prime note agli accordi
+• Una sessione del giorno, con lezioni e un brano
+• Un test di due minuti per iniziare dal punto giusto
 
 ANCHE LA BATTERIA
-• Vere parti di batteria, sul pentagramma o su un kit animato
-• Colpisci il kit sullo schermo, o suona la tua batteria elettronica
-• Associa i pad una volta — Cymbra si adatta al brano caricato
-• Isola un elemento del kit per studiare un groove, con punteggio come sempre
+• Una vista dal palco, come seduti dietro la batteria
+• Ti manca un piatto o un tom? Non viene contato
+• Suona la tua batteria elettronica, o sullo schermo
 
-UNA LIBRERIA IN CRESCITA
-• Spartiti di pubblico dominio inclusi, dal principiante all'avanzato
-• Scegli suoni di piano di qualità, o importa il tuo SoundFont
+UN GRANDE CATALOGO
+• Oltre 1500 partiture per piano e ritmi di batteria, con un account
+• Filtri per livello, ritmo, tempo o compositore
+• Aggiungi le tue partiture e ordinale in raccolte
+• Brani inclusi nell'app, per suonare senza Internet
 
-Collega qualsiasi tastiera MIDI USB o batteria elettronica, oppure suona sullo schermo. Disponibile in italiano, inglese, francese e spagnolo.
+Cymbra funziona con una tastiera MIDI o una batteria elettronica via USB. Non hai uno strumento a portata di mano? Suona sullo schermo.
 
-Inizia a suonare oggi — il modo migliore per imparare la musica è suonarla.
+In italiano, inglese, francese e spagnolo. Tema chiaro o scuro.
 
-ABBONAMENTO
-Cymbra Premium è un abbonamento a rinnovo automatico. Il pagamento viene addebitato
-sul tuo account dello store e si rinnova salvo disdetta almeno 24 ore prima della
-fine del periodo. Gestiscilo o disdicilo nelle impostazioni del tuo account.
-Termini di utilizzo (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
-Informativa sulla privacy: https://cymbra.app/en/privacy/
+Condizioni d'uso (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+Informativa sulla privacy: https://cymbra.app/it/privacy/
 
 ## Listing URLs
 
@@ -68,9 +72,9 @@ pinned: see `apps/site/src/lib/pinned-routes.ts`.
 
 | Field | Value |
 |---|---|
-| Marketing URL (ASC) / Website (Play) | `https://cymbra.app/en/music/` |
-| Support URL | `https://cymbra.app/en/support/` |
-| Privacy policy URL | `https://cymbra.app/en/privacy/` |
+| Marketing URL (ASC) / Website (Play) | `https://cymbra.app/it/music/` |
+| Support URL | `https://cymbra.app/it/assistenza/` |
+| Privacy policy URL | `https://cymbra.app/it/privacy/` |
 
 The marketing URL points at the **product page**, not at `https://cymbra.app` — the
 site root is a two-product hub since 2026-09-18, so the root would serve a chooser to

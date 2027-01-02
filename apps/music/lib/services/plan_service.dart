@@ -27,93 +27,26 @@ part 'plan_service.g.dart';
 
 // --- Domain view models ------------------------------------------------------
 //
-// Freezed models mapped from the wire types (change: add-premium-subscription),
-// so the notifiers, widgets and their tests never touch the generated proto.
+// Freezed model mapped from the wire type, so the notifiers and their tests never
+// touch the generated proto. The answer also carries purchase fields, which only
+// older installed versions read (change: make-music-free).
 
-/// A purchase / management channel.
-enum PlanChannel { apple, google, web }
-
-/// One active beta membership.
-@freezed
-abstract class BetaMembershipView with _$BetaMembershipView {
-  const factory BetaMembershipView({
-    required String campaignKey,
-    required String campaignName,
-
-    /// `premium_trial` | `feature`.
-    required String kind,
-    required DateTime joinedAt,
-    DateTime? endsAt,
-  }) = _BetaMembershipView;
-}
-
-/// The caller's plan as the server decided it (design D10): the plan, its
-/// source and end, the running trial, the betas, and what THIS platform may do.
+/// The caller's plan as the server decided it, and the betas they belong to.
 @freezed
 abstract class PlanSnapshotView with _$PlanSnapshotView {
-  const PlanSnapshotView._();
-
   const factory PlanSnapshotView({
     /// `free` | `premium`.
     required String plan,
 
-    /// `apple` | `google` | `web` | `code` | `admin` — absent when free.
-    String? source,
-    DateTime? endsAt,
-
-    /// The plan ends without renewal (trial, cancelled, comp): show the
-    /// "rights end on [date]" line.
-    @Default(false) bool endsWithoutRenewal,
-    String? trialCampaignKey,
-    String? trialCampaignName,
-    DateTime? trialEndsAt,
-    @Default([]) List<BetaMembershipView> betas,
-
-    /// Where the subscription is managed (absent for free / trial / admin).
-    PlanChannel? managedOn,
-
-    /// A purchase may be started from this platform right now.
-    @Default(false) bool canPurchaseHere,
-
-    /// The channel this platform buys through (set with [canPurchaseHere]).
-    PlanChannel? purchaseChannel,
-
-    /// Store / MoR product ids to offer (prices come from the store).
-    @Default([]) List<String> products,
-
-    /// Unlock keys the effective plan grants (`catalog.unlimited`, …).
-    @Default([]) List<String> unlocks,
+    /// Keys of the active beta campaigns.
+    @Default([]) List<String> betas,
   }) = _PlanSnapshotView;
 
   /// The free plan, no memberships (signed-out / plans disabled).
   static const free = PlanSnapshotView(plan: 'free');
-
-  bool get isPremium => plan == 'premium';
-
-  /// Whether the effective plan grants [unlock] (e.g. `offline.cache`).
-  bool grants(String unlock) => unlocks.contains(unlock);
-
-  /// Premium via a running trial (a `code` row with a trial campaign).
-  bool get isTrial => isPremium && trialCampaignKey != null && source == 'code';
-}
-
-/// Outcome of a store plan sync (after a purchase / restore): the refreshed plan.
-@freezed
-abstract class PurchaseReportView with _$PurchaseReportView {
-  const factory PurchaseReportView({required PlanSnapshotView plan}) =
-      _PurchaseReportView;
 }
 
 // --- Conversion --------------------------------------------------------------
-
-DateTime? _date(String s) => s.isEmpty ? null : DateTime.tryParse(s)?.toUtc();
-
-PlanChannel? _channel(plans.Channel c) => switch (c) {
-  plans.Channel.CHANNEL_APPLE => PlanChannel.apple,
-  plans.Channel.CHANNEL_GOOGLE => PlanChannel.google,
-  plans.Channel.CHANNEL_WEB => PlanChannel.web,
-  _ => null,
-};
 
 plans.Platform _toPlatform(AppPlatform p) => switch (p) {
   AppPlatform.ios => plans.Platform.PLATFORM_IOS,
@@ -126,48 +59,18 @@ plans.Platform _toPlatform(AppPlatform p) => switch (p) {
 
 PlanSnapshotView toPlanView(plans.GetMyPlanResponse r) => PlanSnapshotView(
   plan: r.plan,
-  source: r.hasSource() ? r.source : null,
-  endsAt: r.hasEndsAt() ? _date(r.endsAt) : null,
-  endsWithoutRenewal: r.endsWithoutRenewal,
-  trialCampaignKey: r.hasTrialCampaignKey() ? r.trialCampaignKey : null,
-  trialCampaignName: r.hasTrialCampaignName() ? r.trialCampaignName : null,
-  trialEndsAt: r.hasTrialEndsAt() ? _date(r.trialEndsAt) : null,
-  betas: [
-    for (final b in r.betas)
-      BetaMembershipView(
-        campaignKey: b.campaignKey,
-        campaignName: b.campaignName,
-        kind: b.kind,
-        joinedAt: _date(b.joinedAt) ?? DateTime.now().toUtc(),
-        endsAt: b.hasEndsAt() ? _date(b.endsAt) : null,
-      ),
-  ],
-  managedOn: _channel(r.managedOn),
-  canPurchaseHere: r.canPurchaseHere,
-  purchaseChannel: r.canPurchaseHere ? _channel(r.purchaseChannel) : null,
-  products: List.unmodifiable(r.products),
-  unlocks: List.unmodifiable(r.unlocks),
+  betas: [for (final b in r.betas) b.campaignKey],
 );
 
 // --- Service seam ------------------------------------------------------------
 
-/// Seam over the backend `PlanService` (change: add-premium-subscription;
-/// store sync since swap-store-billing-to-revenuecat): the caller's plan for
-/// this platform, the store plan sync (after a purchase / restore through the
-/// aggregator SDK), and the web checkout URL. Every call is bearer-authenticated;
-/// the production impl refreshes transparently on `UNAUTHENTICATED`. Tests
-/// override the provider with a mockito mock. Failures throw `AuthException`.
+/// Seam over the backend `PlanService`: the caller's plan and betas. The call is
+/// bearer-authenticated; the production impl refreshes transparently on
+/// `UNAUTHENTICATED`. Tests override the provider with a mockito mock. Failures
+/// throw `AuthException`.
 abstract class PlanService {
-  /// The caller's plan + what [platform] may purchase.
+  /// The caller's plan and betas, as seen from [platform].
   Future<PlanSnapshotView> getMyPlan(AppPlatform platform);
-
-  /// Ask the server to re-read the caller's aggregator customer and reconcile
-  /// the ledger (no payload: the app never carries a receipt). Returns the
-  /// refreshed plan for [platform].
-  Future<PurchaseReportView> syncStorePlan(AppPlatform platform);
-
-  /// A hosted merchant-of-record checkout URL for [productId] (desktop / web).
-  Future<Uri> createWebCheckout(String productId);
 }
 
 /// Production [PlanService] over the generated `PlanServiceClient`.
@@ -191,25 +94,6 @@ class GrpcPlanService implements PlanService {
       ),
     ),
   );
-
-  @override
-  Future<PurchaseReportView> syncStorePlan(AppPlatform platform) =>
-      _authed((bearer) async {
-        final resp = await _client.syncStorePlan(
-          plans.SyncStorePlanRequest(platform: _toPlatform(platform)),
-          options: bearerOptions(bearer),
-        );
-        return PurchaseReportView(plan: toPlanView(resp.plan));
-      });
-
-  @override
-  Future<Uri> createWebCheckout(String productId) => _authed((bearer) async {
-    final resp = await _client.createWebCheckout(
-      plans.CreateWebCheckoutRequest(productId: productId),
-      options: bearerOptions(bearer),
-    );
-    return Uri.parse(resp.checkoutUrl);
-  });
 }
 
 /// Production plan-service provider. Override in tests with a mock.

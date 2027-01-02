@@ -22,10 +22,10 @@ import 'package:mockito/mockito.dart';
 import 'package:music/services/audio_service.dart';
 import 'package:music/services/connectivity_service.dart';
 import 'package:music/services/midi_service.dart';
+import 'package:music/services/music_data_service.dart';
 import 'package:music/services/play_sync_service.dart';
 import 'package:music/painters/partition_painter.dart';
 import 'package:music/services/preferences_service.dart';
-import 'package:music/state/countdown.dart';
 import 'package:music/src/rust/api/musicxml.dart' show ScoreDocument;
 import 'package:music/state/drum_kit.dart';
 import 'package:music/state/notation_data.dart';
@@ -40,6 +40,7 @@ import 'package:music/state/score_catalog.dart';
 import 'package:music/state/session_notifier.dart';
 
 import '../support/fakes.dart';
+import '../support/music_data_fakes.dart';
 import '../support/notation_fakes.dart';
 import '../support/prefs_fakes.dart';
 
@@ -104,6 +105,7 @@ ProviderContainer _playerContainer(
     connectivityServiceProvider.overrideWithValue(_SilentConnectivity()),
     playRetrySchedulerProvider.overrideWithValue(_NoopRetryScheduler()),
     currentUserIdProvider.overrideWithValue('u1'),
+    musicDataServiceProvider.overrideWithValue(FakeMusicDataService()),
     canUseOnlineServicesProvider.overrideWithValue(true),
   ],
 );
@@ -370,6 +372,7 @@ void main() {
           connectivityServiceProvider.overrideWithValue(_SilentConnectivity()),
           playRetrySchedulerProvider.overrideWithValue(_NoopRetryScheduler()),
           currentUserIdProvider.overrideWithValue('u1'),
+          musicDataServiceProvider.overrideWithValue(FakeMusicDataService()),
           canUseOnlineServicesProvider.overrideWithValue(true),
         ],
       );
@@ -469,26 +472,68 @@ void main() {
       expect(read().elapsedMs, _bar);
     });
 
-    test('every lap re-arms the 3-2-1 countdown', () async {
-      // A practice loop throws the player back to the start of the passage, so
-      // each lap opens with the same get-ready beat as the first one.
+    int first() => read().onsetPitchesAt(read().openingOnsetMs!).first;
+
+    test('a lap only listened to goes straight on, without a count', () async {
       await startSelective();
-      expect(read().countdownMs, 0);
-      lap(); // wraps
+      lap();
       expect(read().elapsedMs, _bar);
-      expect(read().countdownMs, kCountdownStartMs);
+      expect(read().countdownMs, 0);
       expect(read().isPlaying, isTrue);
+      expect(read().isUnderWay, isTrue);
     });
 
-    test('starting a passage always opens on the countdown', () async {
-      await build();
-      notifier().setPracticeRange(1, 1);
-      // Wait Mode on — a full run would skip the countdown there, a passage
-      // never does.
-      if (!read().waitMode) notifier().toggleWaitMode();
-      notifier().startPlayback();
-      expect(read().countdownMs, kCountdownStartMs);
+    test('a lap the player played waits for its first note', () async {
+      await startSelective();
+      notifier().advance(100);
+      notifier().noteOn(30);
+      lap();
+      expect(read().armed, isTrue);
+      expect(read().isPlaying, isFalse);
+      expect(read().countdownMs, 0);
+      expect(read().elapsedMs, read().openingMs);
+      expect(read().isUnderWay, isTrue, reason: 'between two laps');
+
+      notifier().noteOn(first());
+      expect(read().isPlaying, isTrue);
+      expect(read().armed, isFalse);
+      lap();
+      expect(read().armed, isTrue, reason: 'the first note was played');
+      // Chosen anew, nothing is under way.
+      notifier().arm();
+      expect(read().isUnderWay, isFalse);
     });
+
+    test('another passage starts with nothing under way', () async {
+      await startSelective();
+      lap();
+      notifier()
+        ..setPlaying(false)
+        ..setPracticeRange(0, 0);
+      expect(read().isUnderWay, isFalse);
+    });
+
+    test('the first note struck just before the end keeps the pace', () async {
+      await startSelective();
+      notifier().advance(_bar - 50);
+      notifier().noteOn(first());
+      notifier().advance(60);
+      expect(read().elapsedMs, _bar);
+      expect(read().isPlaying, isTrue);
+      expect(read().armed, isFalse);
+    });
+
+    test(
+      'with Wait Mode on, neither the start nor a lap counts down',
+      () async {
+        await build();
+        notifier().setPracticeRange(1, 1);
+        if (!read().waitMode) notifier().toggleWaitMode();
+        notifier().startPlayback();
+        expect(read().countdownMs, 0);
+        expect(read().isPlaying, isTrue);
+      },
+    );
   });
 
   group('per-score practice persistence', () {
@@ -794,8 +839,10 @@ void main() {
       // Playing on from mid-piece must not silently re-open a scored run.
       notifier().advance(1000);
       expect(scoring().active, isFalse);
-      // The explicit restart-from-top does re-arm, as today.
-      notifier().restartFromTop();
+      // Restarting from the top does, once the piece starts again.
+      notifier()
+        ..restartFromTop()
+        ..startPlayback();
       expect(scoring().active, isTrue);
     });
 
@@ -840,6 +887,7 @@ void main() {
           connectivityServiceProvider.overrideWithValue(_SilentConnectivity()),
           playRetrySchedulerProvider.overrideWithValue(_NoopRetryScheduler()),
           currentUserIdProvider.overrideWithValue('u1'),
+          musicDataServiceProvider.overrideWithValue(FakeMusicDataService()),
           canUseOnlineServicesProvider.overrideWithValue(true),
         ],
       );

@@ -26,7 +26,11 @@ import '../services/private_soundfont_service.dart';
 import '../services/soundfont_importer.dart';
 import '../services/soundfont_storage.dart';
 import '../src/rust/api/audio.dart' show SoundFontFamilyEvidence;
+import 'music_data_epoch.dart';
+import 'music_data_erasure.dart';
 import 'piano_catalog.dart';
+import 'session_notifier.dart';
+import 'session_state.dart';
 import 'usage_tracking_notifier.dart';
 
 part 'imported_soundfonts.g.dart';
@@ -46,9 +50,24 @@ class ImportedSoundFonts extends _$ImportedSoundFonts {
   /// Preferences key under which the JSON-encoded registry lives.
   static const String prefsKey = 'imported_soundfonts';
 
+  /// Where those of an account are. [prefsKey] alone holds those of nobody: a guest,
+  /// or the app from before they were kept by account.
+  static String keyOf(String? userId) =>
+      userId == null ? prefsKey : '$prefsKey:$userId';
+
+  String? _userId;
+
   @override
   Future<List<PianoEntry>> build() async {
-    final local = await _loadLocal();
+    ref.watch(musicDataEpochProvider);
+    final userId = _userId = ref.watch(currentUserIdProvider);
+    // Who is there is not known yet: whoever waits for the sounds waits for the
+    // right ones, or a selected import would be taken for a removed one.
+    if (userId == null &&
+        ref.watch(sessionNotifierProvider.select((s) => s is SessionUnknown))) {
+      return Completer<List<PianoEntry>>().future;
+    }
+    final local = await _loadLocal(userId);
     // Best-effort server sync (change: add-soundfont-moderation): imports are now
     // server-backed and follow the user across devices. Offline / unauthenticated
     // → the local registry stands, and syncs on a later build.
@@ -67,19 +86,32 @@ class ImportedSoundFonts extends _$ImportedSoundFonts {
   Future<void> refresh() async {
     final current = state.valueOrNull;
     if (current == null) return; // still loading; build() will sync
+    final userId = _userId;
     try {
-      state = AsyncData(await _sync(current));
+      final synced = await _sync(current);
+      if (userId == _userId) state = AsyncData(synced);
     } catch (_) {
       // Keep the current state on a sync failure.
     }
   }
 
-  Future<List<PianoEntry>> _loadLocal() async {
+  Future<List<PianoEntry>> _loadLocal(String? userId) async {
+    final prefs = ref.read(preferencesServiceProvider);
     try {
-      final raw = await ref
-          .read(preferencesServiceProvider)
-          .getString(prefsKey);
-      return _decode(raw) ?? const [];
+      final own = decode(await prefs.getString(keyOf(userId))) ?? const [];
+      if (userId == null) return own;
+      // Those of nobody belong to whoever signs in.
+      final nobodys = decode(await prefs.getString(prefsKey)) ?? const [];
+      if (nobodys.isEmpty) return own;
+      final held = {for (final e in own) e.id};
+      final all = [
+        ...own,
+        for (final e in nobodys)
+          if (!held.contains(e.id)) e,
+      ];
+      await prefs.setString(keyOf(userId), _encode(all));
+      await prefs.remove(prefsKey);
+      return all;
     } catch (_) {
       return const []; // storage unavailable / corrupt → empty
     }
@@ -89,10 +121,29 @@ class ImportedSoundFonts extends _$ImportedSoundFonts {
   /// local-only import up (idempotent by content), then pulls the server library
   /// down, caching each font's bytes to a local file the engine can load.
   Future<List<PianoEntry>> _sync(List<PianoEntry> local) async {
+    // Nothing from before an erasure goes up (change: add-music-data-erasure). When
+    // this device is emptied on the way, [local] is out of date: the sync gives up,
+    // since this provider is already being built again.
     final service = ref.read(privateSoundFontServiceProvider);
+    final importer = ref.read(soundFontImporterProvider);
+    final epochs = ref.read(musicDataEpochProvider.notifier);
+    final epoch = ref.read(musicDataEpochProvider);
+    final userId = _userId;
+    if (!await ref.read(musicDataErasureProvider.notifier).ensureFresh()) {
+      return local;
+    }
+    if (!epochs.isNow(epoch)) throw const _ErasedMeanwhile();
     final migrated = await _migrateLocalImports(local, service);
     final remoteList = await service.list();
     final result = await _pullServerLibrary(migrated, remoteList, service);
+    if (!epochs.isNow(epoch)) {
+      for (final entry in result) {
+        await importer.deleteImport(entry);
+      }
+      throw const _ErasedMeanwhile();
+    }
+    // Someone else is there: the sounds stay with whose they are.
+    if (userId != _userId) throw const _ErasedMeanwhile();
     // Only persist when the sync actually changed the registry, so a no-op sync
     // never writes. `result` carries no proposal status, so the comparison stays
     // structural.
@@ -234,7 +285,7 @@ class ImportedSoundFonts extends _$ImportedSoundFonts {
         await _replace(entry.id, synced);
       }
     } on PrivateSoundFontException catch (e) {
-      // A quota refusal (403) is surfaced as an upsell cue (change:
+      // A quota refusal (403) is surfaced as a cue (change:
       // add-premium-subscription); anything else stays a silent local-only import.
       if (e.statusCode == 403) {
         ref.read(libraryQuotaCueProvider.notifier).bump();
@@ -271,11 +322,19 @@ class ImportedSoundFonts extends _$ImportedSoundFonts {
   /// upload to the server) and appends it. Used by the dedicated management
   /// screen's add drawer, where the user sets the label before committing. A
   /// failed upload is non-fatal (kept local, syncs later).
-  Future<PianoEntry> addImport(Uint8List bytes, String label) async {
+  ///
+  /// [onAdded] is called once the sound is in the library, before the upload,
+  /// which can be long.
+  Future<PianoEntry> addImport(
+    Uint8List bytes,
+    String label, {
+    void Function(PianoEntry entry)? onAdded,
+  }) async {
     final entry = await ref.read(soundFontImporterProvider).save(bytes, label);
     // Persist local first — same reasoning as [importSoundFont]: the uncapped
     // bulk upload must not be able to wedge the import.
     await _append(entry);
+    onAdded?.call(entry);
     var synced = entry;
     try {
       final remote = await ref
@@ -387,7 +446,7 @@ class ImportedSoundFonts extends _$ImportedSoundFonts {
     try {
       await ref
           .read(preferencesServiceProvider)
-          .setString(prefsKey, _encode(entries));
+          .setString(keyOf(_userId), _encode(entries));
     } catch (_) {
       // Best-effort: the in-memory registry still applies this session.
     }
@@ -396,7 +455,8 @@ class ImportedSoundFonts extends _$ImportedSoundFonts {
   static String _encode(List<PianoEntry> entries) =>
       jsonEncode([for (final e in entries) e.toJson()]);
 
-  static List<PianoEntry>? _decode(String? raw) {
+  /// The registry as stored under [keyOf]; null when it cannot be read.
+  static List<PianoEntry>? decode(String? raw) {
     if (raw == null) return null;
     try {
       final list = jsonDecode(raw) as List<dynamic>;
@@ -411,12 +471,17 @@ class ImportedSoundFonts extends _$ImportedSoundFonts {
 }
 
 /// Transient cue: the private `.sf2` library quota refused an import (HTTP 403,
-/// change: add-premium-subscription). A dedicated listener surfaces it once with
-/// the "Premium raises the limit" upsell; the import itself stays local-only.
+/// change: add-premium-subscription). A dedicated listener surfaces it once; the
+/// import itself stays local-only.
 @Riverpod(keepAlive: true)
 class LibraryQuotaCue extends _$LibraryQuotaCue {
   @override
   int build() => 0;
 
   void bump() => state = state + 1;
+}
+
+/// The device was emptied, or changed hands, while a sync was under way: its result is dropped.
+class _ErasedMeanwhile implements Exception {
+  const _ErasedMeanwhile();
 }

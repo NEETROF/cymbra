@@ -17,6 +17,9 @@ import 'dart:math' as math;
 import '../src/rust/api/musicxml.dart';
 import 'player_data.dart';
 import 'tempo_timeline.dart';
+import 'note_ornament.dart';
+import 'printed_notes.dart';
+import 'tuplet_groups.dart';
 
 /// Visual playback derived from a parsed [ScoreDocument]: the flattened
 /// time-based notes (for the Synthesia/Staff painters), the song end, and the
@@ -35,6 +38,11 @@ class DerivedPlayback {
   /// written note and its tie arc while the gate/scorer/waterfall see a single
   /// merged attack.
   final List<TimedNote> tieContinuations;
+
+  /// The notes the file does not print, on a channel of their own: heard when
+  /// the app plays, and neither shown, awaited nor judged. Most often the small
+  /// notes of an ornament, written out for the sound.
+  final List<TimedNote> hiddenNotes;
 
   final double songEndMs;
 
@@ -79,6 +87,7 @@ class DerivedPlayback {
     required this.notes,
     this.rests = const [],
     this.tieContinuations = const [],
+    this.hiddenNotes = const [],
     required this.songEndMs,
     required this.bpm,
     this.tempo = TempoTimeline.none,
@@ -103,6 +112,15 @@ int measureDivisionsOf(TimeSignature time, int divisions) {
   final beatType = time.beatType == 0 ? 4 : time.beatType;
   return divisions * time.beats * 4 ~/ beatType;
 }
+
+/// Whether [rest] keeps its voice silent for a whole bar of [time]: the file says
+/// so, or it is as long as the bar with no value written, or that of a whole
+/// rest. In a bar shorter than its metre, such as a pickup, only the file tells.
+bool restFillsMeasure(NoteEvent rest, TimeSignature time, int divisions) =>
+    rest.isMeasureRest ||
+    (const {null, 'whole', 'breve'}.contains(rest.noteType) &&
+        rest.positionDivisions == 0 &&
+        rest.durationDivisions >= measureDivisionsOf(time, divisions));
 
 const Map<String, int> _semitoneOfStep = {
   'C': 0,
@@ -131,6 +149,10 @@ int midiOfPitch(Pitch pitch) {
   final base = _semitoneOfStep[pitch.step] ?? 0;
   return (pitch.octave + 1) * 12 + base + pitch.alter;
 }
+
+/// The line or space [pitch] is written on, as `octave * 7 + step`.
+int diatonicOfPitch(Pitch pitch) =>
+    pitch.octave * 7 + (_diatonicOfStep[pitch.step] ?? 0);
 
 /// The clef sign as the single-letter token the painters and
 /// [TimedNote.clefSign] compare against (`'G'`/`'F'`/`'C'`), or
@@ -240,6 +262,7 @@ DerivedPlayback notationToTimedNotes(
   final notes = <TimedNote>[];
   final rests = <TimedRest>[];
   final tieContinuations = <TimedNote>[];
+  final hiddenNotes = <TimedNote>[];
   final measureStartMs = <int>[];
   final measureKeyFifths = <int>[];
   final measureTimes = <TimeSignature>[];
@@ -259,13 +282,14 @@ DerivedPlayback notationToTimedNotes(
             PlayedMeasure(writtenIndex: i, pass: 1),
         ];
 
-  // Open tie chains, keyed by staff/voice/MIDI pitch: the index (into [notes])
-  // of the chain's first note, where the chain currently ends (in absolute
+  // Open tie chains, keyed by staff/voice/MIDI pitch: the index of the chain's
+  // first note (into [hiddenNotes] when it is hidden, else into [notes]), where the chain currently ends (in absolute
   // divisions), and the onset (ms) of the chain's latest engraved note — the
   // arc anchor for the next continuation. Junctions are matched exactly in
   // divisions (integers accumulated across measures), so cross-barline ties
   // merge and anything that does not abut falls back to a normal playable note.
-  final openTies = <String, ({int index, int endDiv, int lastStartMs})>{};
+  final openTies =
+      <String, ({bool hidden, int index, int endDiv, int lastStartMs})>{};
 
   final openingClefs = openingClefsOf(document);
 
@@ -294,6 +318,16 @@ DerivedPlayback notationToTimedNotes(
     writtenMeasureOf.add(slot.writtenIndex);
     measureDecors.add(_decorOf(written.repeats));
     final graceBack = _graceBackOffsets(measure.notes);
+    final tupletOf = Map<NoteEvent, TupletGroup>.identity();
+    final printed = [
+      for (final n in measure.notes)
+        if (!isHiddenNote(n)) n,
+    ];
+    for (final group in tupletGroupsOf(printed)) {
+      for (final n in group.members) {
+        tupletOf[n] = group;
+      }
+    }
     for (var noteIndex = 0; noteIndex < measure.notes.length; noteIndex++) {
       final note = measure.notes[noteIndex];
       final startDiv = measureStartDiv + note.positionDivisions;
@@ -325,20 +359,24 @@ DerivedPlayback notationToTimedNotes(
       // nothing to sound are skipped entirely.
       if (note.isRest || (pitch == null && gm == null)) {
         if (note.isRest) {
-          rests.add(
-            TimedRest(
-              startMs: startMs.round(),
-              durationMs: durationMs.round(),
-              quarters: quarters,
-              staff: note.staff,
-              noteType: note.noteType,
-              dots: note.dots,
-              // The rest's voice rides along so the notation painters can
-              // displace two-voice percussion rests per voice (change:
-              // add-drum-notation-render).
-              voice: note.voice,
-            ),
-          );
+          // One the file does not print takes its time, and is not drawn.
+          if (!note.isHidden) {
+            rests.add(
+              TimedRest(
+                startMs: startMs.round(),
+                durationMs: durationMs.round(),
+                quarters: quarters,
+                staff: note.staff,
+                noteType: note.noteType,
+                fillsMeasure: restFillsMeasure(note, written.time, divisions),
+                dots: note.dots,
+                // The rest's voice rides along so the notation painters can
+                // displace two-voice percussion rests per voice (change:
+                // add-drum-notation-render).
+                voice: note.voice,
+              ),
+            );
+          }
           if (startMs + durationMs > songEndMs) {
             songEndMs = startMs + durationMs;
           }
@@ -357,13 +395,14 @@ DerivedPlayback notationToTimedNotes(
       // diatonic index comes from the display step/octave, exactly as a
       // pitch's does from its step/octave.
       final diatonic = pitch != null
-          ? pitch.octave * 7 + (_diatonicOfStep[pitch.step] ?? 0)
+          ? diatonicOfPitch(pitch)
           : note.unpitched!.displayOctave * 7 +
                 (_diatonicOfStep[note.unpitched!.displayStep] ?? 0);
 
       // The engraved note as a TimedNote — used both by the playable path and
       // by a tie continuation (which keeps its written figure but is routed to
       // the render-only channel with the arc anchor).
+      final tuplet = tupletOf[note];
       TimedNote timed({int? tieFromMs}) {
         final c = clefInForce(
           openingClefs[slot.writtenIndex],
@@ -396,18 +435,26 @@ DerivedPlayback notationToTimedNotes(
           // The engraved head class comes from the bridge (the shared crate
           // derived it beside the GM number) — never re-derived here.
           headClass: pitch != null ? null : note.unpitched!.headClass,
+          ornament: NoteOrnament.of(note),
+          tuplet: tuplet?.actual,
+          tupletFromMs: tuplet == null
+              ? null
+              : timeline.at(measureStartDiv + tuplet.from).round(),
         );
       }
 
       if (note.tieStop) {
         final open = openTies.remove(tieKey);
-        if (open != null && open.endDiv == startDiv) {
+        // A printed note is played, even after one that is not.
+        if (open != null &&
+            open.endDiv == startDiv &&
+            (note.isHidden || !open.hidden)) {
           // A continuation: extend the chain's first note to this note's end
           // (end-aligned in ms, so rounding never drifts across a long chain).
-          final first = notes[open.index];
+          final channel = open.hidden ? hiddenNotes : notes;
+          final first = channel[open.index];
           final endMs = timeline.at(endDiv);
-          notes[open.index] = _withDuration(
-            first,
+          channel[open.index] = first.lasting(
             endMs.round() - first.startMs,
             // The first continuation marks where the written attack ends and
             // the tied sustain begins (kept across later links of the chain).
@@ -415,10 +462,13 @@ DerivedPlayback notationToTimedNotes(
           );
           // Keep the engraved figure for the notation painters, anchored to the
           // chain's previous engraved note so the tie arc can be drawn.
-          tieContinuations.add(timed(tieFromMs: open.lastStartMs));
+          if (!note.isHidden) {
+            tieContinuations.add(timed(tieFromMs: open.lastStartMs));
+          }
           // A stop that also starts is the middle of a chain: keep it open.
           if (note.tieStart) {
             openTies[tieKey] = (
+              hidden: open.hidden,
               index: open.index,
               endDiv: endDiv,
               lastStartMs: startMs.round(),
@@ -430,10 +480,12 @@ DerivedPlayback notationToTimedNotes(
         // A dangling stop (no abutting chain) stays a normal playable note.
       }
 
-      notes.add(timed());
+      final channel = note.isHidden ? hiddenNotes : notes;
+      channel.add(timed());
       if (note.tieStart) {
         openTies[tieKey] = (
-          index: notes.length - 1,
+          hidden: note.isHidden,
+          index: channel.length - 1,
           endDiv: endDiv,
           lastStartMs: startMs.round(),
         );
@@ -449,10 +501,12 @@ DerivedPlayback notationToTimedNotes(
   notes.sort((a, b) => a.startMs.compareTo(b.startMs));
   rests.sort((a, b) => a.startMs.compareTo(b.startMs));
   tieContinuations.sort((a, b) => a.startMs.compareTo(b.startMs));
+  hiddenNotes.sort((a, b) => a.startMs.compareTo(b.startMs));
   return DerivedPlayback(
     notes: notes,
     rests: rests,
     tieContinuations: tieContinuations,
+    hiddenNotes: hiddenNotes,
     songEndMs: songEndMs,
     bpm: document.mainTempo ?? kDefaultBpm,
     tempo: timeline.build(),
@@ -464,31 +518,6 @@ DerivedPlayback notationToTimedNotes(
     measureDecors: measureDecors,
   );
 }
-
-/// [n] with its duration replaced — how a tie chain's first note absorbs each
-/// continuation while keeping its own onset, spelling and rhythmic figure.
-TimedNote _withDuration(TimedNote n, int durationMs, {int? sustainFromMs}) =>
-    TimedNote(
-      pitch: n.pitch,
-      startMs: n.startMs,
-      durationMs: durationMs,
-      quarters: n.quarters,
-      staff: n.staff,
-      voice: n.voice,
-      beams: n.beams,
-      clefSign: n.clefSign,
-      clefLine: n.clefLine,
-      noteType: n.noteType,
-      dots: n.dots,
-      diatonic: n.diatonic,
-      accidental: n.accidental,
-      stemUp: n.stemUp,
-      tieFromMs: n.tieFromMs,
-      isGrace: n.isGrace,
-      isChord: n.isChord,
-      sustainFromMs: sustainFromMs ?? n.sustainFromMs,
-      headClass: n.headClass,
-    );
 
 /// For each note of a measure, how many grace slots *before its position* it
 /// occupies: 0 for ordinary notes; a run of consecutive pitched graces sharing

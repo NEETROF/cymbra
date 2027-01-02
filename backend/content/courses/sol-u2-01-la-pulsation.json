@@ -41,10 +41,10 @@
       {
         "type": "text",
         "text": {
-          "en": "Every piece of music has a heartbeat: the pulse. The metronome clicks it out so you can feel it.",
-          "fr": "Toute musique a un cœur qui bat : la pulsation. Le métronome la fait entendre pour que tu puisses la sentir.",
-          "es": "Toda la música tiene un corazón que late: el pulso. El metrónomo lo marca para que puedas sentirlo.",
-          "it": "Ogni musica ha un cuore che batte: la pulsazione. Il metronomo la scandisce perché tu possa sentirla."
+          "en": "All music has a steady beat, like a heart: the pulse. Each throb is called a beat, and the metronome clicks once on every beat.",
+          "fr": "Toute musique a un battement régulier, comme un cœur : la pulsation. Chaque battement s'appelle un temps, et le métronome fait un clic à chaque temps.",
+          "es": "Toda la música tiene un latido regular, como un corazón: el pulso. Cada latido se llama tiempo, y el metrónomo hace un clic en cada tiempo.",
+          "it": "Ogni musica ha un battito regolare, come un cuore: la pulsazione. Ogni battito si chiama tempo, e il metronomo fa un clic a ogni tempo."
         }
       },
       {
@@ -59,10 +59,10 @@
         "beatType": 4,
         "bpm": 70,
         "prompt": {
-          "en": "Tap the pad together with every click of the metronome.",
-          "fr": "Tape sur le pavé en même temps que chaque clic du métronome.",
-          "es": "Toca el pad al mismo tiempo que cada clic del metrónomo.",
-          "it": "Tocca il pad insieme a ogni clic del metronomo."
+          "en": "Tap \"Tap here\" together with every click of the metronome.",
+          "fr": "Touche « Tape ici » en même temps que chaque clic du métronome.",
+          "es": "Pulsa «Toca aquí» a la vez que cada clic del metrónomo.",
+          "it": "Premi «Batti qui» insieme a ogni clic del metronomo."
         }
       },
       {
@@ -89,10 +89,10 @@
         ],
         "answerIndex": 0,
         "feedback": {
-          "en": "Exactly — the pulse keeps the same steady time, like a heart at rest.",
-          "fr": "Exactement — la pulsation garde un tempo régulier, comme un cœur au repos.",
-          "es": "Exacto: el pulso mantiene un tiempo constante, como un corazón en reposo.",
-          "it": "Esatto — la pulsazione mantiene un tempo costante, come un cuore a riposo."
+          "en": "The pulse keeps the same steady time, like a heart at rest.",
+          "fr": "La pulsation garde un tempo régulier, comme un cœur au repos.",
+          "es": "El pulso mantiene un tiempo constante, como un corazón en reposo.",
+          "it": "La pulsazione mantiene un tempo costante, come un cuore a riposo."
         }
       },
       {
@@ -107,10 +107,10 @@
         "beatType": 4,
         "bpm": 90,
         "prompt": {
-          "en": "Same thing, a little faster: stay glued to every click.",
-          "fr": "La même chose, un peu plus vite : reste bien collé à chaque clic.",
-          "es": "Lo mismo, un poco más rápido: quédate pegado a cada clic.",
-          "it": "La stessa cosa, un po' più veloce: resta incollato a ogni clic."
+          "en": "The same thing, a little faster. The speed of the clicks is called the tempo.",
+          "fr": "La même chose, un peu plus vite. La vitesse des clics s'appelle le tempo.",
+          "es": "Lo mismo, un poco más rápido. La velocidad de los clics se llama tempo.",
+          "it": "La stessa cosa, un po' più veloce. Anche la velocità dei clic si chiama tempo."
         }
       },
       {
@@ -137,10 +137,10 @@
         ],
         "answerIndex": 0,
         "feedback": {
-          "en": "Right — tempo is the speed of the pulse: the faster it goes, the closer the clicks.",
-          "fr": "Bien vu — le tempo est la vitesse de la pulsation : plus il est rapide, plus les clics se rapprochent.",
-          "es": "Muy bien: el tempo es la velocidad del pulso; cuanto más rápido, más juntos los clics.",
-          "it": "Giusto — il tempo è la velocità della pulsazione: più è veloce, più i clic si avvicinano."
+          "en": "Tempo is the speed of the pulse: the faster it goes, the closer the clicks.",
+          "fr": "Le tempo est la vitesse de la pulsation : plus il est rapide, plus les clics se rapprochent.",
+          "es": "El tempo es la velocidad del pulso; cuanto más rápido, más juntos los clics.",
+          "it": "Il tempo è la velocità della pulsazione: più è veloce, più i clic si avvicinano."
         }
       },
       {

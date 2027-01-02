@@ -18,7 +18,8 @@ import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter/material.dart';
 
 import '../state/note_label.dart';
-import '../theme/cymbra_theme.dart';
+import '../theme/play_palette.dart';
+import 'label_cache.dart';
 import 'piano_layout.dart';
 import 'smufl.dart';
 
@@ -102,6 +103,10 @@ enum _KeyState {
   /// Required by the left hand but not held — "press this key" (amber).
   expectedLeft,
 
+  /// One the player may press, and does not have to.
+  optionalRight,
+  optionalLeft,
+
   /// Required and held — correctly played.
   correct,
 
@@ -118,8 +123,11 @@ enum _KeyState {
 /// Draws the piano keyboard at the bottom of the screen with feedback: keys the
 /// player must press now ([requiredNotes]) glow in their hand's colour (right =
 /// blue, left = amber — [leftHandNotes] marks the left-hand subset), turn green
-/// once correctly held, while any other pressed key ([activeNotes]) glows purple.
+/// once correctly held, while any other pressed key ([activeNotes]) glows pink.
 class PianoKeyboardPainter extends CustomPainter {
+  /// Colours of the theme in force (see [PlayPalette.of]).
+  final PlayPalette palette;
+
   final PianoLayout layout;
   final Set<int> activeNotes;
 
@@ -129,6 +137,10 @@ class PianoKeyboardPainter extends CustomPainter {
   /// The subset of [requiredNotes] belonging to the left hand (staff 2+); the
   /// rest are right-hand. Drives the per-hand expected colour.
   final Set<int> leftHandNotes;
+
+  /// The neighbours of the ornaments being played: pale, for they are never
+  /// required. [leftHandNotes] marks those of the left hand too.
+  final Set<int> optionalNotes;
 
   /// The fixed-size window the chosen keyboard size represents (exactly N keys),
   /// or null in auto mode. When the drawn range ([layout]) is wider than this,
@@ -169,11 +181,25 @@ class PianoKeyboardPainter extends CustomPainter {
   /// as a second target, not as orientation.
   final bool showOctaveMarkers;
 
+  /// The piano of the redesigned player: a strip of felt, keys apart from each
+  /// other, and the keys the piece does not use set back.
+  ///
+  /// Drawings: `Refonte-lecteur-*`.
+  final bool crafted;
+
+  /// Lowest and highest pitches the piece uses, for [crafted].
+  final (int, int)? usedRange;
+
+  /// The smaller sizes of a phone, for [crafted].
+  final bool compact;
+
   const PianoKeyboardPainter({
+    required this.palette,
     required this.layout,
     required this.activeNotes,
     this.requiredNotes = const {},
     this.leftHandNotes = const {},
+    this.optionalNotes = const {},
     this.selectedNotes = const {},
     this.wrongNotes = const {},
     this.chosenWindow,
@@ -183,6 +209,9 @@ class PianoKeyboardPainter extends CustomPainter {
     this.labelFontFamily,
     this.waitPulse = 0,
     this.showOctaveMarkers = true,
+    this.crafted = false,
+    this.usedRange,
+    this.compact = false,
   });
 
   /// MIDI middle C (C4) — the anchor note the octave labels emphasise.
@@ -198,6 +227,13 @@ class PianoKeyboardPainter extends CustomPainter {
           ? _KeyState.expectedLeft
           : _KeyState.expectedRight;
     }
+    if (optionalNotes.contains(pitch)) {
+      return active
+          ? _KeyState.correct
+          : leftHandNotes.contains(pitch)
+          ? _KeyState.optionalLeft
+          : _KeyState.optionalRight;
+    }
     if (active) return _KeyState.pressed;
     if (selectedNotes.contains(pitch)) return _KeyState.selected;
     return _KeyState.idle;
@@ -206,23 +242,25 @@ class PianoKeyboardPainter extends CustomPainter {
   /// Brightens an expected key's colour by the current [waitPulse] phase, so
   /// awaited keys "breathe" while the Wait Mode gate is blocked.
   Color _pulsed(Color base) =>
-      Color.lerp(base, const Color(0xFFFFFFFF), 0.35 * waitPulse)!;
+      Color.lerp(base, palette.highlight, 0.35 * waitPulse)!;
 
   Color _fillFor(_KeyState state, {required bool isBlack}) => switch (state) {
-    _KeyState.correct => CymbraColors.tertiary,
-    _KeyState.expectedRight => _pulsed(CymbraColors.handRight),
-    _KeyState.expectedLeft => _pulsed(CymbraColors.handLeft),
-    _KeyState.pressed => CymbraColors.primaryContainer,
+    _KeyState.correct => palette.correct,
+    _KeyState.expectedRight => _pulsed(palette.rightHand),
+    _KeyState.expectedLeft => _pulsed(palette.leftHand),
+    _KeyState.optionalRight => palette.optionalRight,
+    _KeyState.optionalLeft => palette.optionalLeft,
+    _KeyState.pressed => palette.pressed,
     // Chosen-but-not-yet-judged: the light lilac reads "marked", far from the
     // success green a validated chord earns (and labels stay readable on it).
-    _KeyState.selected => CymbraColors.primary,
-    _KeyState.wrong => CymbraColors.error,
-    _KeyState.idle =>
-      isBlack ? CymbraColors.pianoBlack : CymbraColors.pianoWhite,
+    _KeyState.selected => palette.accent,
+    _KeyState.wrong => palette.error,
+    _KeyState.idle => isBlack ? palette.blackKey : palette.whiteKey,
   };
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (crafted) return _paintCrafted(canvas, size);
     final whiteH = size.height;
     final blackH = size.height * 0.62;
 
@@ -253,6 +291,128 @@ class PianoKeyboardPainter extends CustomPainter {
     // 5) Chosen-size boundary: when the drawn range is wider than the chosen
     // keyboard size, a dashed line marks where the chosen size ends.
     _drawChosenSizeBoundary(canvas, whiteH);
+  }
+
+  static const double _feltHeight = 7;
+
+  bool _inUse(int pitch) {
+    final window = chosenWindow;
+    if (window != null && (pitch < window.low || pitch > window.high)) {
+      return false;
+    }
+    final used = usedRange;
+    return used == null || (pitch >= used.$1 && pitch <= used.$2);
+  }
+
+  void _paintCrafted(Canvas canvas, Size size) {
+    canvas
+      ..drawRect(Offset.zero & size, Paint()..color = palette.keyBed)
+      ..drawRect(
+        Rect.fromLTWH(0, 0, size.width, _feltHeight),
+        Paint()..color = palette.felt,
+      );
+    final bottom = size.height;
+    for (var p = layout.lowPitch; p <= layout.highPitch; p++) {
+      if (PianoLayout.isBlack(p)) continue;
+      final r = layout.keyRect(p);
+      final state = _stateOf(p);
+      _craftedKey(
+        canvas,
+        Rect.fromLTRB(r.left + .7, _feltHeight, r.left + r.width - .7, bottom),
+        5,
+        state == _KeyState.idle && !_inUse(p)
+            ? palette.farKey
+            : _fillFor(state, isBlack: false),
+      );
+      if (p % 12 == 0 && showOctaveMarkers && !noteLabels.containsKey(p)) {
+        final label = cachedLabel(
+          octaveMarkerLabel(p, solfege: solfege, frenchRe: frenchRe),
+          _labelStyle(FontWeight.w600),
+          compact ? 8 : 11,
+          palette.octaveLabel,
+        );
+        if (label.width <= r.width) {
+          label.paint(
+            canvas,
+            Offset(
+              r.left + (r.width - label.width) / 2,
+              bottom - label.height - (compact ? 6 : 7),
+            ),
+          );
+        }
+      }
+    }
+    final blackBottom = _feltHeight + (bottom - _feltHeight) * .6;
+    for (var p = layout.lowPitch; p <= layout.highPitch; p++) {
+      if (!PianoLayout.isBlack(p)) continue;
+      final r = layout.keyRect(p);
+      _craftedKey(
+        canvas,
+        Rect.fromLTRB(r.left, _feltHeight, r.left + r.width, blackBottom),
+        4,
+        _fillFor(_stateOf(p), isBlack: true),
+      );
+    }
+    for (final MapEntry(key: pitch, value: name) in noteLabels.entries) {
+      if (layout.contains(pitch)) {
+        _craftedName(canvas, pitch, name, blackBottom, bottom);
+      }
+    }
+  }
+
+  TextStyle _labelStyle(FontWeight weight) => TextStyle(
+    fontFamily: labelFontFamily,
+    fontWeight: weight,
+    fontVariations: [FontVariation.weight(weight.value.toDouble())],
+  );
+
+  Color _labelColorOf(int pitch) => switch (_stateOf(pitch)) {
+    _KeyState.optionalRight ||
+    _KeyState.optionalLeft => palette.labelOnOptionalKey,
+    _ => palette.labelOnLitKey,
+  };
+
+  void _craftedKey(Canvas canvas, Rect rect, double radius, Color fill) =>
+      canvas.drawRRect(
+        RRect.fromRectAndCorners(
+          rect,
+          bottomLeft: Radius.circular(radius),
+          bottomRight: Radius.circular(radius),
+        ),
+        Paint()..color = fill,
+      );
+
+  /// The name at the foot of the key, as large as the key allows. A name that
+  /// cannot be read across a narrow key is turned along it.
+  void _craftedName(
+    Canvas canvas,
+    int pitch,
+    String name,
+    double blackBottom,
+    double bottom,
+  ) {
+    final black = PianoLayout.isBlack(pitch);
+    final r = layout.keyRect(pitch);
+    final foot = black ? blackBottom - 5 : bottom - (compact ? 7 : 19);
+    final style = _labelStyle(FontWeight.w800);
+    final most = compact ? 13.0 : 19.0;
+    final color = _labelColorOf(pitch);
+    final full = cachedLabel(name, style, most, color);
+    final across = math.min(most, most * (r.width - 3) / full.width);
+    final upright = across >= (compact ? 8 : 10);
+    final size = upright ? across : math.min(most, r.width * .7);
+    if (size < 7) return;
+    final text = cachedLabel(name, style, (size * 2).floor() / 2, color);
+    canvas.save();
+    if (upright) {
+      canvas.translate(r.left + (r.width - text.width) / 2, foot - text.height);
+    } else {
+      canvas
+        ..translate(r.left + (r.width - text.height) / 2, foot)
+        ..rotate(-math.pi / 2);
+    }
+    text.paint(canvas, Offset.zero);
+    canvas.restore();
   }
 
   /// Draws each awaited key's note name inside that key.
@@ -305,7 +465,7 @@ class PianoKeyboardPainter extends CustomPainter {
             fontWeight: FontWeight.w800,
             // Awaited keys are always filled with a light hand/correct colour,
             // so the label is dark whatever the state.
-            color: CymbraColors.surfaceContainerLowest,
+            color: palette.labelOnLitKey,
           ),
         ),
         textDirection: TextDirection.ltr,
@@ -352,9 +512,7 @@ class PianoKeyboardPainter extends CustomPainter {
             fontSize: fontSize,
             height: 1.0,
             fontWeight: isMiddle ? FontWeight.w800 : FontWeight.w500,
-            color: isMiddle
-                ? CymbraColors.primaryContainer
-                : const Color(0xFF64748B),
+            color: isMiddle ? palette.accent : palette.octaveLabel,
           ),
         ),
         textDirection: TextDirection.ltr,
@@ -365,7 +523,7 @@ class PianoKeyboardPainter extends CustomPainter {
         canvas.drawCircle(
           Offset(r.left + r.width / 2, height - fontSize - 8),
           math.max(2.0, r.width * 0.06),
-          Paint()..color = CymbraColors.primaryContainer,
+          Paint()..color = palette.accent,
         );
       }
 
@@ -383,7 +541,7 @@ class PianoKeyboardPainter extends CustomPainter {
     final window = chosenWindow;
     if (window == null) return;
     final paint = Paint()
-      ..color = CymbraColors.outline
+      ..color = palette.boundary
       ..strokeWidth = 1.5
       ..strokeCap = StrokeCap.round;
     // Extra keys below the chosen window → boundary at its low edge.
@@ -443,7 +601,7 @@ class PianoKeyboardPainter extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1
-          ..color = const Color(0xFFE2E8F0),
+          ..color = palette.whiteKeyEdge,
       );
     } else if (highlighted) {
       // A highlighted black key is narrow; outline it so the state still reads.
@@ -452,16 +610,18 @@ class PianoKeyboardPainter extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 2
-          ..color = CymbraColors.onSurface,
+          ..color = palette.text,
       );
     }
   }
 
   @override
   bool shouldRepaint(PianoKeyboardPainter old) =>
+      old.palette != palette ||
       old.activeNotes != activeNotes ||
       old.requiredNotes != requiredNotes ||
       old.leftHandNotes != leftHandNotes ||
+      old.optionalNotes != optionalNotes ||
       old.selectedNotes != selectedNotes ||
       old.wrongNotes != wrongNotes ||
       old.chosenWindow != chosenWindow ||
@@ -471,6 +631,9 @@ class PianoKeyboardPainter extends CustomPainter {
       old.labelFontFamily != labelFontFamily ||
       old.waitPulse != waitPulse ||
       old.showOctaveMarkers != showOctaveMarkers ||
+      old.crafted != crafted ||
+      old.usedRange != usedRange ||
+      old.compact != compact ||
       old.layout.width != layout.width ||
       old.layout.lowPitch != layout.lowPitch ||
       old.layout.highPitch != layout.highPitch;

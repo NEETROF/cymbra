@@ -15,11 +15,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music/components/answer_tiles.dart';
 import 'package:music/courses/course_manifest.dart';
 import 'package:music/courses/lesson_pitch.dart';
 import 'package:music/l10n/gen/app_localizations.dart';
 import 'package:music/services/audio_service.dart';
-import 'package:music/theme/cymbra_theme.dart';
 import 'package:music/widgets/ear_choice_view.dart';
 import 'package:music/widgets/lesson_staff.dart';
 
@@ -36,6 +36,10 @@ EarChoiceBlock _block({bool reveal = true}) => EarChoiceBlock(
   reveal: reveal,
   prompt: const {'fr': 'Écoute et choisis'},
 );
+
+/// How the answer at [index] shows.
+AnswerTone tone(WidgetTester tester, int index) =>
+    tester.widget<AnswerTiles>(find.byType(AnswerTiles)).answers[index].tone;
 
 void main() {
   Future<({RecordingAudioService audio, List<bool> completions})> pumpView(
@@ -75,7 +79,7 @@ void main() {
   testWidgets('auto-plays the sequence shortly after mount', (tester) async {
     final h = await pumpView(tester, _block());
     expect(find.text('Écoute et choisis'), findsOneWidget);
-    expect(find.text('Écouter'), findsOneWidget); // the Listen button label
+    expect(find.byKey(const Key('earchoice-listen')), findsOneWidget);
     expect(find.text('Tierce'), findsOneWidget);
     expect(find.text('Quinte'), findsOneWidget);
 
@@ -137,13 +141,7 @@ void main() {
     await tester.tap(find.byKey(const Key('earchoice-chip-fifth')));
     await tester.pump(const Duration(milliseconds: 10));
     // Error fill on the wrong chip — never a success colour, no completion.
-    final wrong = tester.widget<OutlinedButton>(
-      find.byKey(const Key('earchoice-chip-fifth')),
-    );
-    expect(
-      wrong.style?.backgroundColor?.resolve(const <WidgetState>{}),
-      CymbraColors.error.withValues(alpha: 0.12),
-    );
+    expect(tone(tester, 1), AnswerTone.wrong);
     expect(find.byIcon(Icons.check_circle), findsNothing);
     expect(h.completions, isEmpty);
 

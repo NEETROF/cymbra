@@ -123,3 +123,29 @@ best score of each piece SHALL be kept.
 #### Scenario: Two devices offline
 - **WHEN** two devices each filled three different places offline and then connect
 - **THEN** the three most recent pieces are in progress on both, and no score is lost
+
+#### Scenario: Swapped on another device
+- **WHEN** a piece is swapped for another on one device, and the other device connects later
+- **THEN** both devices show the same pieces in progress, and the piece set aside does not come back
+
+#### Scenario: Server without this record
+- **WHEN** the server does not keep places yet
+- **THEN** each device goes on with its own, without a message
+
+### Requirement: The runs of one account meet across devices
+Every finished run SHALL be kept for the account with its score and the part played, and SHALL count once,
+however many times it is sent. After a device connects, the best of each hand or part of the kit, the
+number of runs, the last twenty and "Mastered" SHALL be those of all the devices together. A run with part
+of the kit SHALL NOT enter a ranking.
+
+#### Scenario: One hand on each device
+- **WHEN** a player finishes a piece with the right hand on one device and with the left hand on another
+- **THEN** both scores and both runs are shown on each device after it connects
+
+#### Scenario: Sent twice
+- **WHEN** a run is sent again because the first answer was lost
+- **THEN** it counts once
+
+#### Scenario: Detail no longer kept
+- **WHEN** the detail of a run is removed after 90 days
+- **THEN** its score, its part and "Mastered" are unchanged

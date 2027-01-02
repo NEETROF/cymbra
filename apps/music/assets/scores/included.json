@@ -1,0 +1,182 @@
+[
+  {
+    "file": "ah_vous_dirai_je_maman.musicxml",
+    "catalog_id": "01a2ccfe-14b5-76a1-a2f2-3642cd916fce",
+    "sha256": "7629fc33fd5311a94d27d9f12340593f5a33f8632332eeafa5061b22d5df2698",
+    "title": "Ah ! vous dirai-je, maman",
+    "composer": "Traditional",
+    "arranger": "Cymbra",
+    "names": {
+      "en": "Twinkle, Twinkle, Little Star",
+      "fr": "Ah ! vous dirai-je, maman",
+      "es": "Estrellita, ¿dónde estás?",
+      "it": "Brilla, brilla la stellina"
+    },
+    "level": "beginner",
+    "license": "CC0-1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source_url": "https://cymbra.app/#piano/ah-vous-dirai-je-maman"
+  },
+  {
+    "file": "ode_to_joy.musicxml",
+    "catalog_id": "01a2a827-6782-71a3-8fa4-37b4e780d276",
+    "sha256": "83e81e69ed3f7ca80ddfb0b6bb10a8b428d5b78de619754aeb4b91d912c41b43",
+    "title": "Ode to Joy",
+    "composer": "Ludwig van Beethoven",
+    "arranger": "Daniele Sartor",
+    "names": {
+      "en": "Ode to Joy",
+      "fr": "Hymne à la joie",
+      "es": "Himno a la alegría",
+      "it": "Inno alla gioia"
+    },
+    "level": "beginner",
+    "license": "CC0-1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source_url": "https://zenodo.org/records/15571083/files//mxl.tar.gz#./mxl/16/36/QmYpJhwwtWoRgWUkWKvBmf3qqhSUi71ksNYP6jUvcgboDh.mxl"
+  },
+  {
+    "file": "minuet_in_g.musicxml",
+    "catalog_id": "01a2a826-90f6-75a3-b0e8-e16f0bbcf6f3",
+    "sha256": "5f010c5b8437a102aa1557c8140df7d526a113d85a20cfa60eefb776edb1e455",
+    "title": "Minuet in G major, BWV Anh. 114",
+    "composer": "Christian Petzold",
+    "arranger": null,
+    "names": {
+      "en": "Minuet in G",
+      "fr": "Menuet en sol",
+      "es": "Minueto en sol",
+      "it": "Minuetto in sol"
+    },
+    "level": "beginner",
+    "license": "CC0-1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source_url": "https://zenodo.org/records/15571083/files//mxl.tar.gz#./mxl/13/4/QmV5AjjwA5gs7PmGEXAGwSj7QZfWQE9kNe8xAr67EkUo1J.mxl"
+  },
+  {
+    "file": "gymnopedie_no_1.musicxml",
+    "catalog_id": "019f7098-be70-7eb3-b25f-173c9a6d0691",
+    "sha256": "f392cb6aea721601b71d5caba56b1dc3aa2656b2405174ba98941d7f09364c6d",
+    "title": "Gymnopédie No. 1",
+    "composer": "Erik Satie",
+    "arranger": null,
+    "names": {
+      "en": "Gymnopédie No. 1",
+      "fr": "Gymnopédie n° 1",
+      "es": "Gymnopédie n.º 1",
+      "it": "Gymnopédie n. 1"
+    },
+    "level": "intermediate",
+    "license": "PublicDomain",
+    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "source_url": "https://github.com/MutopiaProject/MutopiaProject/ftp/SatieE/gymnopedie_1/gymnopedie_1.ly"
+  },
+  {
+    "file": "fur_elise.musicxml",
+    "catalog_id": "01a2a826-62ff-76f2-abc7-cd76cefa0e21",
+    "sha256": "50f4b62c40615a47e275969009cd76924fb6e1cc26424a387ef180f68556997a",
+    "title": "Fur Elise",
+    "composer": "Ludwig van Beethoven",
+    "arranger": null,
+    "names": {
+      "en": "Für Elise",
+      "fr": "La Lettre à Élise",
+      "es": "Para Elisa",
+      "it": "Per Elisa"
+    },
+    "level": "intermediate",
+    "license": "CC0-1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source_url": "https://zenodo.org/records/15571083/files//mxl.tar.gz#./mxl/9/14/QmRChN12tY2yeGtMsns9hCLa8tLVufrP2XkHUGryLe9R4Z.mxl"
+  },
+  {
+    "file": "premiers_pas_batterie.musicxml",
+    "catalog_id": "01a2ccfe-153b-7461-975c-8a0ac40a747f",
+    "sha256": "a826b11bb664ce0001e60b43731945ab7f168a60a1e976fe974df8376180e448",
+    "title": "Premiers pas",
+    "composer": "Cymbra",
+    "arranger": null,
+    "names": {
+      "en": "First Steps",
+      "fr": "Premiers pas",
+      "es": "Primeros pasos",
+      "it": "Primi passi"
+    },
+    "level": "beginner",
+    "license": "CC0-1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source_url": "https://cymbra.app/#drums/premiers-pas"
+  },
+  {
+    "file": "rock_basique.musicxml",
+    "catalog_id": "01a2ccfe-1540-77c1-b1bd-c03f2c72a4e6",
+    "sha256": "11b6f2b6fdd8a229d2d757c32a5bbd8cf23b6e7d0486043b05cb143d7c765894",
+    "title": "Rock basique",
+    "composer": "Cymbra",
+    "arranger": null,
+    "names": {
+      "en": "Basic Rock",
+      "fr": "Rock basique",
+      "es": "Rock básico",
+      "it": "Rock di base"
+    },
+    "level": "beginner",
+    "license": "CC0-1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source_url": "https://cymbra.app/#drums/rock-basique"
+  },
+  {
+    "file": "groove_ouvert.musicxml",
+    "catalog_id": "01a2ccfe-1515-7250-a952-a273610903b9",
+    "sha256": "94443ef75dac7b56b4544e351acbc20fa99693a091274464bdab3371b7774808",
+    "title": "Groove ouvert",
+    "composer": "Cymbra",
+    "arranger": null,
+    "names": {
+      "en": "Open Groove",
+      "fr": "Groove ouvert",
+      "es": "Groove abierto",
+      "it": "Groove aperto"
+    },
+    "level": "intermediate",
+    "license": "CC0-1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source_url": "https://cymbra.app/#drums/groove-ouvert"
+  },
+  {
+    "file": "douze_mesures_de_blues.musicxml",
+    "catalog_id": "01a2ccfe-14c9-7ed1-b823-d5b6a6b55097",
+    "sha256": "936df1a98ab2fad5b79ec80c590460130a78cbd457d3adeff28b607daa01a008",
+    "title": "Douze mesures de blues",
+    "composer": "Cymbra",
+    "arranger": null,
+    "names": {
+      "en": "Twelve-Bar Blues",
+      "fr": "Douze mesures de blues",
+      "es": "Blues de doce compases",
+      "it": "Blues in dodici battute"
+    },
+    "level": "intermediate",
+    "license": "CC0-1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source_url": "https://cymbra.app/#drums/douze-mesures-de-blues"
+  },
+  {
+    "file": "autour_des_futs.musicxml",
+    "catalog_id": "01a2ccfe-14bf-7652-a6ce-ec5356393726",
+    "sha256": "f4eefc30ffb58702716a220acb7107fc64d1d08d473b03826f104cc1b818ce47",
+    "title": "Autour des fûts",
+    "composer": "Cymbra",
+    "arranger": null,
+    "names": {
+      "en": "Around the Drums",
+      "fr": "Autour des fûts",
+      "es": "Alrededor de los tambores",
+      "it": "Intorno ai tamburi"
+    },
+    "level": "advanced",
+    "license": "CC0-1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source_url": "https://cymbra.app/#drums/autour-des-futs"
+  }
+]

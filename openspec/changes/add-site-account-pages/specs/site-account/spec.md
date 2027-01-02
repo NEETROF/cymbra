@@ -6,8 +6,8 @@ The site SHALL serve `/account` (fr/en) behind the sign-in island: the current p
 premium / premium trial with its end), the source, the end or renewal date, the "rights end on
 <date>" line when the plan will not renew, the active betas, and a manage action —
 the provider portal (URL fetched at request time) for a `web` row, the App Store / Google Play
-subscription page for a store row — plus sign-out. When the web channel is open and the account
-may purchase, the page MAY offer the web checkout (calling the web plan API).
+subscription page for a store row — plus sign-out. The page SHALL offer no
+purchase: nothing is for sale (change: make-music-free).
 
 #### Scenario: Web subscriber manages on the portal
 

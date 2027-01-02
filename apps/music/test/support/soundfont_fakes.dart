@@ -12,6 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:music/services/private_soundfont_service.dart';
@@ -20,7 +21,14 @@ import 'package:music/services/soundfont_catalog_service.dart';
 import 'package:music/services/soundfont_importer.dart';
 import 'package:music/services/soundfont_preview_service.dart';
 import 'package:music/services/soundfont_source.dart';
+import 'package:music/services/soundfont_storage.dart';
 import 'package:music/state/piano_catalog.dart';
+
+/// No sound was ever downloaded on this device. Without it the storage folder is
+/// looked up through a platform channel that never answers in a widget test.
+final noDownloadedSounds = soundFontStorageDirProvider.overrideWith(
+  (ref) async => Directory('/nonexistent-cymbra-sounds'),
+);
 
 /// In-memory [SoundFontSource]: resolves each entry to a deterministic fake path
 /// and records the entries it was asked for. Ids in [failIds] throw
@@ -54,8 +62,17 @@ class FakeSoundFontImporter implements SoundFontImporter {
   /// What [pick] returns (a chosen file), or `null` for a cancel.
   PickedSoundFont? picked;
 
+  /// When set, [pick] ends with it: a file that takes long to read.
+  Future<PickedSoundFont?>? picking;
+
   /// When true, [importSoundFont]/[pick] throw [SoundFontImportException].
   bool throwInvalid;
+
+  /// The instrument the next [save] finds in the file.
+  SoundFamily family = SoundFamily.keyboard;
+
+  /// Name of the file an invalid [pick] reports.
+  String? invalidName;
 
   int importCalls = 0;
   int pickCalls = 0;
@@ -65,8 +82,8 @@ class FakeSoundFontImporter implements SoundFontImporter {
   @override
   Future<PickedSoundFont?> pick() async {
     pickCalls++;
-    if (throwInvalid) throw const SoundFontImportException();
-    return picked;
+    if (throwInvalid) throw SoundFontImportException(invalidName);
+    return picking ?? picked;
   }
 
   @override
@@ -77,6 +94,7 @@ class FakeSoundFontImporter implements SoundFontImporter {
       label: label,
       kind: PianoKind.user,
       source: '/saved/${saved.length}.sf2',
+      family: family,
     );
   }
 
@@ -240,6 +258,7 @@ PianoEntry fakeDownloadPiano({
   String license = 'CC-BY 3.0',
   String? attribution,
   String? contributorCredit,
+  String? model,
   bool hasPreview = false,
 }) => PianoEntry(
   id: id,
@@ -250,6 +269,7 @@ PianoEntry fakeDownloadPiano({
   license: license,
   attribution: attribution,
   contributorCredit: contributorCredit,
+  model: model,
   hasPreview: hasPreview,
 );
 

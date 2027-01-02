@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import 'dart:ui' show Offset, Size;
+import 'dart:ui' show Offset, Rect, Size;
 
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -32,6 +32,12 @@ sealed class NotationHelpBubbleState with _$NotationHelpBubbleState {
     required SymbolDescriptor descriptor,
     required Offset anchor,
     required Size areaSize,
+
+    /// Where the symbol is drawn.
+    @Default(Rect.zero) Rect region,
+
+    /// The played bar it is in, when that bar can be heard.
+    int? measure,
   }) = _NotationHelpBubbleState;
 }
 
@@ -45,12 +51,20 @@ class NotationHelpBubbleController extends _$NotationHelpBubbleController {
   NotationHelpBubbleState? build() => null;
 
   /// Opens the bubble for [descriptor], anchored at [anchor] within an area of
-  /// [areaSize].
-  void show(SymbolDescriptor descriptor, Offset anchor, Size areaSize) {
+  /// [areaSize]. The symbol takes [region].
+  void show(
+    SymbolDescriptor descriptor,
+    Offset anchor,
+    Size areaSize, {
+    Rect region = Rect.zero,
+    int? measure,
+  }) {
     state = NotationHelpBubbleState(
       descriptor: descriptor,
       anchor: anchor,
       areaSize: areaSize,
+      region: region,
+      measure: measure,
     );
   }
 

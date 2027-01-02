@@ -41,10 +41,10 @@
       {
         "type": "text",
         "text": {
-          "en": "Meet the longest note yet: the whole note, worth four beats. Bar lines slice time into measures so you never lose count.",
-          "fr": "Voici la plus longue des notes : la ronde, qui vaut quatre temps. Les barres de mesure découpent le temps en mesures pour que tu ne perdes jamais le compte.",
-          "es": "Esta es la nota más larga: la redonda, que vale cuatro tiempos. Las barras de compás recortan el tiempo en compases para que nunca pierdas la cuenta.",
-          "it": "Ecco la nota più lunga: la semibreve, che vale quattro tempi. Le stanghette dividono il tempo in battute così non perdi mai il conto."
+          "en": "This is the whole note: hollow, with no stem, it lasts four beats. An upright line, the bar line, separates one measure from the next.",
+          "fr": "Voici la ronde : elle est creuse, sans trait, et dure quatre temps. Un trait vertical, la barre de mesure, sépare une mesure de la suivante.",
+          "es": "Esta es la redonda: está hueca, no tiene palito y dura cuatro tiempos. Una línea vertical, la barra de compás, separa un compás del siguiente.",
+          "it": "Questa è la semibreve: è vuota, senza gambo, e dura quattro tempi. Una linea verticale, la stanghetta, separa una battuta dalla successiva."
         }
       },
       {
@@ -59,10 +59,10 @@
           { "p": "G4", "fig": "whole" }
         ],
         "caption": {
-          "en": "One single G fills the whole 4/4 measure — count 1-2-3-4 while it rings.",
-          "fr": "Un seul sol remplit toute la mesure à 4/4 — compte 1-2-3-4 pendant qu'il résonne.",
-          "es": "Un solo sol llena todo el compás de 4/4: cuenta 1-2-3-4 mientras suena.",
-          "it": "Un solo sol riempie l'intera battuta in 4/4 — conta 1-2-3-4 mentre risuona."
+          "en": "In 4/4, the top number means \"four beats per measure\". So a single whole note fills the whole measure: count 1-2-3-4.",
+          "fr": "Dans 4/4, le chiffre du haut veut dire « quatre temps par mesure ». Une seule ronde remplit donc toute la mesure : compte 1-2-3-4.",
+          "es": "En 4/4, el número de arriba significa «cuatro tiempos por compás». Una sola redonda llena entonces todo el compás: cuenta 1-2-3-4.",
+          "it": "In 4/4, il numero in alto significa «quattro tempi per battuta». Una sola semibreve riempie quindi tutta la battuta: conta 1-2-3-4."
         }
       },
       {
@@ -76,10 +76,10 @@
         "beatType": 4,
         "bpm": 70,
         "prompt": {
-          "en": "Two half notes, then one whole note: tap it and hold for four full clicks.",
-          "fr": "Deux blanches, puis une ronde : tape-la et tiens-la pendant quatre clics entiers.",
-          "es": "Dos blancas y luego una redonda: tócala y mantenla durante cuatro clics completos.",
-          "it": "Due minime, poi una semibreve: toccala e tienila per quattro clic interi."
+          "en": "Two measures: tap on 1 and on 3, then just once on the next 1 for the whole note.",
+          "fr": "Deux mesures : tape sur 1 et sur 3, puis une seule fois sur le 1 suivant pour la ronde.",
+          "es": "Dos compases: toca en el 1 y en el 3, y luego una sola vez en el 1 siguiente para la redonda.",
+          "it": "Due battute: batti su 1 e su 3, poi una volta sola sull'1 successivo per la semibreve."
         }
       },
       {
@@ -112,10 +112,10 @@
         ],
         "answerIndex": 0,
         "feedback": {
-          "en": "Yes — the whole note fills a whole 4/4 measure on its own.",
-          "fr": "Oui — la ronde remplit à elle seule toute une mesure à 4/4.",
-          "es": "Sí: la redonda llena ella sola todo un compás de 4/4.",
-          "it": "Sì — la semibreve riempie da sola un'intera battuta in 4/4."
+          "en": "The whole note fills a whole 4/4 measure on its own.",
+          "fr": "La ronde remplit à elle seule toute une mesure à 4/4.",
+          "es": "La redonda llena ella sola todo un compás de 4/4.",
+          "it": "La semibreve riempie da sola un'intera battuta in 4/4."
         }
       },
       {
@@ -130,10 +130,10 @@
         "beatType": 4,
         "bpm": 70,
         "prompt": {
-          "en": "All three durations: two quarters, a half, then a whole note across the second bar.",
-          "fr": "Les trois durées : deux noires, une blanche, puis une ronde sur toute la deuxième mesure.",
-          "es": "Las tres duraciones: dos negras, una blanca y una redonda en todo el segundo compás.",
-          "it": "Tutte e tre le durate: due semiminime, una minima, poi una semibreve per tutta la seconda battuta."
+          "en": "All three lengths. First measure: tap on 1, 2 and 3. Second measure: tap only on 1.",
+          "fr": "Les trois durées. Première mesure : tape sur 1, 2 et 3. Deuxième mesure : tape seulement sur 1.",
+          "es": "Las tres duraciones. Primer compás: toca en el 1, el 2 y el 3. Segundo compás: toca solo en el 1.",
+          "it": "Le tre durate. Prima battuta: batti su 1, 2 e 3. Seconda battuta: batti solo su 1."
         }
       },
       {
@@ -160,10 +160,10 @@
         ],
         "answerIndex": 0,
         "feedback": {
-          "en": "Right — bar lines only organise time; they make no sound at all.",
-          "fr": "Exact — les barres de mesure organisent le temps, elles ne font aucun son.",
-          "es": "Correcto: las barras solo organizan el tiempo, no suenan.",
-          "it": "Esatto — le stanghette organizzano il tempo, non producono alcun suono."
+          "en": "Bar lines only organise time; they make no sound at all.",
+          "fr": "Les barres de mesure organisent le temps, elles ne font aucun son.",
+          "es": "Las barras solo organizan el tiempo, no suenan.",
+          "it": "Le stanghette organizzano il tempo, non producono alcun suono."
         }
       },
       {

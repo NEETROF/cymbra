@@ -3,8 +3,7 @@
 Astro (fr default, en, es, it) static site deployed on Cloudflare Pages. Lives in the
 monorepo (`apps/site`, imported 2026-08-16 from `NEETROF/cymbra-site` with its
 history) because it is becoming a **product surface** — Cymbra ID sign-in, access
-code redemption (`/redeem`), the web checkout page (`/checkout`), subscription
-management (`/account`) — that shares the backend's web API, the sign-in code and
+code redemption (`/redeem`), account page (`/account`) — that shares the backend's web API, the sign-in code and
 the legal texts with the rest of the repo.
 
 ## Commands (Yarn Berry — `corepack enable`)
@@ -28,11 +27,11 @@ The landing side is a **hub + one page per product**, fr (default), en, es and i
 | Page (fr / en / es / it) | What it holds |
 |---|---|
 | `/`, `/en/`, `/es/`, `/it/` | The Cymbra hub: positioning, one card per product, what both apps share (one account, EU hosting, offline, immediate feedback). The four homes' Lingua cards are built from the shipped pairs (see below) |
-| `/music`, `/en/music`, `/es/music`, `/it/music` | Cymbra Music — hero, store buttons, features. The copy mirrors `apps/music/store/copy/{fr,en,es,it}.md` (and, in Spanish and Italian, the app's own terms, `apps/music/lib/l10n/app_{es,it}.arb`), so the site, the app and the store listings never claim different things |
+| `/music`, `/en/music`, `/es/music`, `/it/music` | Cymbra Music — one component, `src/components/MusicPage.astro`, fed by one text table (`src/lib/music-text.ts`) and dressed as the app (see « The Music page's look »). The copy mirrors `apps/music/store/copy/{fr,en,es,it}.md` (and, in Spanish and Italian, the app's own terms, `apps/music/lib/l10n/app_{es,it}.arb`), so the site, the app and the store listings never claim different things |
 | `/lingua`, `/en/lingua`, (`/es/lingua`, `/it/lingua`) | Cymbra Lingua — one component, `src/components/LinguaPage.astro`, fed by the shipped pairs (`src/lib/lingua-pairs.ts`: `src/data/lingua-coverage.json` for the pairs and their figures, the extension's `model-manifest.json` for the translation routes) and by one text table per site language (`src/lib/lingua-text.ts`); store buttons (the visitor's browser's store marked primary, see below), the captures of the extension at work and its demo video (see below), the coverage table (one column per pair while every pair is glossed in one language, one row per pair once in two — see below), the community invite when `PUBLIC_DISCORD_URL` is set. Each page leads with the pairs glossed in its language. `/es/lingua` and `/it/lingua` (`src/pages/[locale]/lingua.astro`) are built only once a pair glossed in their language ships (change `add-site-lingua-matrix-pages`; `/it/lingua` with en-it, the Italian programme's change 45) |
 
 Distribution links live in **one** place, `src/lib/stores.ts`, read by the product
-pages and by the post-checkout `Downloads` block. A channel is either `live: true`
+pages and by the account page's `Downloads` block. A channel is either `live: true`
 with a real URL, or dimmed — the App Store record `6789557194` covers iOS, iPadOS
 and macOS, so the three share one button.
 
@@ -41,10 +40,10 @@ the pages Cymbra Lingua sends its Spanish readers to — `/es/privacidad`, `/es/
 `/es/soporte`, `/es/eliminar-cuenta` and `/es/404` — and the home and Music pages, `/es/`
 and `/es/music`, as translations of the French pages, with Spanish slugs as the French
 pages have French ones. Every Spanish page's brand, « Music » links and not-found buttons
-open the Spanish home and Music pages. There is no Spanish account, code or checkout page,
+open the Spanish home and Music pages. There is no Spanish account or code page,
 and the Spanish nav and footer link the English ones: they are account flows (plans, betas,
-subscriptions, access codes, payment) that their consumers open by fixed, pinned paths —
-Music's « manage » action `/account`, Paddle `/checkout`, the access-code links `/redeem` —
+subscriptions, access codes) that their consumers open by fixed, pinned paths —
+installed Music versions `/account`, the access-code links `/redeem` —
 and `noindex` personal surfaces, so a Spanish twin would be reached from the Spanish
 navigation alone; for the same reason the Spanish Music page leaves out the French page's
 closing paragraph about them. The Spanish Lingua page, `/es/lingua`, exists once a pair
@@ -62,7 +61,7 @@ Italian (`/it/`, change `add-site-italian-locale`) follows Spanish: `/it/privacy
 `/it/assistenza`, `/it/elimina-account`, `/it/lingua/arrivederci` and `/it/404`, and the home and
 Music pages, `/it/` and `/it/music`, translations of the French pages in « tu » with no gender
 assumed of the reader (the Italian programme's I6), reviewed by the Italian reviewer agent
-(`.claude/agents/lingua-italian-reviewer.md`, I2). The account, code and checkout pages stay
+(`.claude/agents/lingua-italian-reviewer.md`, I2). The account and code pages stay
 French and English, as for Spanish. The privacy policy, the terms and the deletion page are
 **courtesy translations**: directly under their title, « Traduzione di cortesia: fa fede la
 versione francese » links the French page, which prevails (I13; `CourtesyNotice.astro`,
@@ -213,13 +212,13 @@ the source.
 
 ## The Music page's media (change: add-site-music-showcase)
 
-The Music page (fr/en/es/it) shows a video of the app being played and a gallery of five
-iPad captures, in the page's language, and declares a share preview so a link pasted in
+The Music page (fr/en/es/it) shows a video of the app being played and six captures —
+the iPad's, or the iPhone's on a window of 820 px or less — in the page's language, and declares a share preview so a link pasted in
 a chat shows a picture. None of it is made by hand:
 
 - **Captures and video** come from the Music capture harness (`apps/music/store/`, see
   its README). `yarn sync:music-media` copies them into `src/assets/music/<lang>/` (`yarn sync:music-media it`: one language alone, the others untouched); which
-  files, and their captions and alt texts, are declared once in `src/lib/music-media.ts`.
+  files, and their alt texts, are declared once in `src/lib/music-media.ts`.
   `test/music-media.spec.ts` fails when a copy differs from its source, when a video is
   over 4 MB or 30 s or has no sound, or when a text is missing in a language. CI's `site`
   filter watches `apps/music/store/**`, so a refreshed capture that was not synced fails
@@ -228,6 +227,16 @@ a chat shows a picture. None of it is made by hand:
   capture by `yarn gen:music-share` (`yarn gen:music-share it` for one language) and committed, and passed as `Base.astro`'s `image`
   prop; `test/post-build/share-preview.spec.ts` checks every Music page's is in the build,
   on an absolute URL, and `head.spec.ts` that it is its own language's, at 1200×630.
+
+## The Music page's look (change: restyle-music-page)
+
+The Music page alone wears the app's colours and fonts, light or dark as the device asks; the
+other pages keep the site's dark look. `Base.astro`'s `theme="music"` puts the class `music` on
+the `<body>`, and `src/styles/music.css`, imported by `MusicPage.astro`, writes everything under
+that class. The two fonts (`src/assets/fonts/`, SIL Open Font License, texts beside them) are the
+app's, cut to the four languages' characters with `pyftsubset --layout-features='*'`. Windows and
+Linux are the island `MusicDesktopInstall.vue`; `/account` keeps `MusicDownloadsIsland.vue`. The
+approved drawing is in `design/site/music/`.
 
 ## Routes shipped clients depend on
 
@@ -270,15 +279,16 @@ special filename; `yarn check:routes` asserts the four files.
 
 ## Account pages (change: add-site-account-pages)
 
-Four pages are **interactive islands** (Astro + Vue, `client:load`), everything
+Two pages are **interactive islands** (Astro + Vue, `client:load`), everything
 else stays static:
 
 | Page (fr / en) | Island | Talks to |
 |---|---|---|
 | `/redeem`, `/en/redeem` | `RedeemIsland` — sign-in gate, `?code=` prefill, neutral refusals | `POST /web/plans/redeem` |
-| `/account`, `/en/account` | `AccountIsland` — who is signed in (handle, sign-in methods), plan, betas, rights-end date, manage (web portal / store page / web checkout), sign-out | `GET /web/account/me`, `GET /web/plans/me`, `/portal`, `POST /checkout` |
-| `/checkout` (+ `/en/`) | `CheckoutIsland` — Paddle.js overlay for `_ptxn`, no sign-in | Paddle.js (CDN) |
-| `/checkout/done` (+ `/en/`) | static — "go back to the app and refresh" | — |
+| `/account`, `/en/account` | `AccountIsland` — who is signed in (handle, sign-in methods), plan, betas, rights-end date, manage (web portal / store page), sign-out | `GET /web/account/me`, `GET /web/plans/me`, `/portal` |
+
+Nothing is for sale (change: make-music-free): the former `/checkout` pages redirect to
+the account page (`public/_redirects`), because Paddle keeps their addresses.
 
 Sign-in (`SignInForm.vue`: email + Google + Apple) and the session come from the
 shared **`packages/web-auth`** package (`@cymbra/web-auth`, Yarn `portal:`), the
@@ -290,8 +300,7 @@ never shown raw.
 
 Configuration is build-time `PUBLIC_*` env (`.env.example`): `PUBLIC_API_URL`,
 `PUBLIC_GOOGLE_CLIENT_ID` / `PUBLIC_APPLE_CLIENT_ID` (a missing id hides that
-button), `PUBLIC_PADDLE_ENV` + `PUBLIC_PADDLE_CLIENT_TOKEN` (missing token ⇒
-"web checkout unavailable"). Backend side: `https://cymbra.app` in
+button). Backend side: `https://cymbra.app` in
 `CYMBRA_WEB_ORIGINS`, `web` in `CYMBRA_ALLOWED_AUDIENCES`, the site origin on the
 Google web client and the Apple Services ID. Apple matches Return URLs exactly: the
 Services ID lists what `appleReturnUrl` (`src/lib/plan-view.ts`) sends from each page
@@ -299,10 +308,9 @@ that mounts the sign-in — the page's path without its locale prefix or trailin
 `https://cymbra.app/redeem`, `/account`, `/suppression-compte`, `/delete-account`,
 `/eliminar-cuenta` and `/elimina-account`.
 
-Store builds of the app never link to `/redeem` (Apple 3.1.1); the app's "manage"
-action for a web subscription opens `/account`. The site sets no CSP today (a
-follow-up with the reverse proxy / `_headers`); the checkout page loads Paddle.js
-from `cdn.paddle.com`, Google/Apple sign-in load their SDKs on demand.
+The app links to neither page; versions published before make-music-free open
+`/account` to manage a web subscription. The site sets no CSP today (a
+follow-up with the reverse proxy / `_headers`); Google/Apple sign-in load their SDKs on demand.
 
 ## The Lingua leaving page (change: add-lingua-usage-counts)
 

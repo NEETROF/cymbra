@@ -206,7 +206,7 @@ a:hover { text-decoration: underline; }
 .prose code { background: var(--surface); padding: 0.1rem 0.35rem; border-radius: 5px; font-size: 0.9em; }
 .prose ul { padding-left: 1.2rem; }
 
-/* Interactive islands (account, redeem, checkout) */
+/* Interactive islands (account, redeem) */
 .narrow { max-width: 560px; padding-top: 2.5rem; padding-bottom: 1rem; }
 .narrow h1 { font-size: 2rem; margin-bottom: 1rem; }
 .island .card { margin-top: 0.5rem; }
@@ -242,7 +242,6 @@ a:hover { text-decoration: underline; }
 .plan dd { margin: 0; display: grid; gap: 0.15rem; }
 .plan .line { color: var(--muted); font-size: 0.9rem; }
 .manage { display: grid; gap: 0.6rem; margin: 1rem 0; }
-.products { display: flex; gap: 0.6rem; flex-wrap: wrap; }
 .betas { padding-left: 1.1rem; margin: 0; display: grid; gap: 0.35rem; }
 .downloads { margin-top: 2rem; }
 .downloads h3 { font-size: 1.05rem; margin-bottom: 0.5rem; }

@@ -25,11 +25,10 @@ import '../services/notation_engine.dart';
 import '../services/offline_score_cache.dart';
 import '../services/score_asset_source.dart';
 import '../services/score_upload_service.dart';
+import 'drum_beams.dart';
 import 'catalog_daily_access_notifier.dart';
 import 'notation_data.dart';
 import 'offline_race.dart';
-import 'plan_notifier.dart';
-import 'saved_catalog_scores.dart';
 import 'score_catalog.dart';
 import 'usage_tracking_notifier.dart';
 
@@ -60,6 +59,9 @@ class Notation extends _$Notation {
     }
     return const NotationData();
   }
+
+  /// Loads the selected score again, after a failure.
+  void retry() => ref.invalidateSelf();
 
   /// Whether this in-flight load no longer belongs to the current selection.
   /// Post-`await` continuations must consult THIS, never a bare
@@ -113,7 +115,13 @@ class Notation extends _$Notation {
           Uint8List? decided;
           try {
             decided = await raceAgainstOffline(
-              _decideCachedCatalogOpen(entry, cached, connectivity),
+              _decideCachedCatalogOpen(
+                entry,
+                cached,
+                connectivity,
+                cache: cache,
+                cacheKey: cacheKey,
+              ),
               connectivity,
             );
           } on OfflineDuringLoad {
@@ -140,8 +148,8 @@ class Notation extends _$Notation {
           refreshAfter = true;
         } else {
           // Miss: the network fetch is the source of truth; store its bytes AND
-          // its content hash (ETag) when the entry is a favorite, so a later open
-          // can do a conditional refresh instead of re-downloading.
+          // its content hash (ETag), so a later open can do a conditional refresh
+          // instead of re-downloading. `OfflineCopies` removes those of no use.
           //
           // Offline it cannot succeed (change: add-client-transport-deadlines):
           // pre-flight, don't even open a socket — but only on a POSITIVE
@@ -168,14 +176,12 @@ class Notation extends _$Notation {
             return;
           }
           bytes = fetched.data!;
-          if (await _isFavorite(entry)) {
-            await cache.write(cacheKey, bytes, etag: fetched.etag);
-          }
+          await _keep(cache, cacheKey, bytes, etag: fetched.etag);
         }
       } else {
-        bytes = await _source.load(entry.assetPath);
+        bytes = await _source.load(shippedFileOf(entry) ?? entry.assetPath);
       }
-      final document = await _engine.parse(bytes);
+      final document = withDrumBeams(await _engine.parse(bytes));
       // Guard against a selection change while we were loading.
       if (_abandoned(entry)) return;
       final systems = _engine.layout(document, width);
@@ -203,13 +209,15 @@ class Notation extends _$Notation {
 
   /// Decide a cached CATALOG open (design D5). Returns the bytes to play — the
   /// cached copy (offline / unreachable / server said unchanged) or the fresh
-  /// server bytes (content changed; the cache is rewritten when favourited) — or
+  /// server bytes (content changed; the cache is rewritten) — or
   /// `null` when the server refused the piece (locked).
   Future<Uint8List?> _decideCachedCatalogOpen(
     CatalogEntry entry,
     CachedScore cached,
-    ConnectivityService connectivity,
-  ) async {
+    ConnectivityService connectivity, {
+    required OfflineScoreCache cache,
+    required String cacheKey,
+  }) async {
     if (!await connectivity.isOnline()) {
       return cached.bytes;
     }
@@ -220,6 +228,12 @@ class Notation extends _$Notation {
         ifNoneMatch: cached.etag.isEmpty ? null : cached.etag,
       );
     } catch (e) {
+      if (e is AuthException && e.error == AuthError.notFound) {
+        // Withdrawn from the catalogue: its copy leaves the device, its score
+        // stays (change: add-music-practice-places).
+        await cache.evict(cacheKey);
+        rethrow;
+      }
       // Online per the connectivity probe but the server is unreachable: the
       // offline grace applies (the copy was legitimately obtained).
       debugPrint('Notation access check failed for ${entry.id}: $e');
@@ -232,14 +246,7 @@ class Notation extends _$Notation {
     if (fetched.locked) return null;
     final data = fetched.data;
     if (fetched.unchanged || data == null) return cached.bytes;
-    if (await _isFavorite(entry)) {
-      final key = offlineCacheKeyFor(entry);
-      if (key != null) {
-        await ref
-            .read(offlineScoreCacheProvider)
-            .write(key, data, etag: fetched.etag);
-      }
-    }
+    await _keep(cache, cacheKey, data, etag: fetched.etag);
     return data;
   }
 
@@ -303,30 +310,30 @@ class Notation extends _$Notation {
       final data = fetched.data;
       // Hash matched (or no payload) → the cache is already fresh, keep it.
       if (fetched.unchanged || data == null) return;
-      if (await _isFavorite(entry)) {
-        await ref
-            .read(offlineScoreCacheProvider)
-            .write(cacheKey, data, etag: fetched.etag);
-      }
+      if (_abandoned(entry)) return;
+      await _keep(
+        ref.read(offlineScoreCacheProvider),
+        cacheKey,
+        data,
+        etag: fetched.etag,
+      );
     } catch (e) {
       debugPrint('Notation cache refresh failed for ${entry.id}: $e');
     }
   }
 
-  /// Whether [entry] is currently in the user's favorites (the cache-write gate).
-  /// Uploads carry their own flag; a catalog entry is a favorite iff it is in the
-  /// saved-library list AND the plan allows caching catalog scores offline
-  /// (spec `offline-score-cache`: a premium unlock once the plan system is on;
-  /// own uploads are never gated — change: add-premium-subscription).
-  Future<bool> _isFavorite(CatalogEntry entry) async {
-    if (entry.contributedId != null) return entry.favorite;
-    if (entry.catalogId != null) {
-      if (!ref.read(catalogOfflineCacheAllowedProvider)) return false;
-      final saved =
-          ref.read(savedCatalogScoresProvider).valueOrNull ?? const [];
-      return saved.any((e) => e.catalogId == entry.catalogId);
+  /// Keeps the copy of a piece, without which it is played all the same.
+  static Future<void> _keep(
+    OfflineScoreCache cache,
+    String key,
+    Uint8List bytes, {
+    required String etag,
+  }) async {
+    try {
+      await cache.write(key, bytes, etag: etag);
+    } catch (e) {
+      debugPrint('offline copy $key not kept ($e)');
     }
-    return false;
   }
 
   /// Classify a load failure. A byte-sourced favorite with no cached copy while

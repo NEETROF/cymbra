@@ -88,10 +88,10 @@
           }
         ],
         "prompt": {
-          "en": "Listen: C climbs to its neighbour D. Which interval is that?",
-          "fr": "Écoute : do monte vers sa voisine ré. Quel est cet intervalle ?",
-          "es": "Escucha: do sube a su vecina re. ¿Qué intervalo es?",
-          "it": "Ascolta: do sale alla vicina re. Che intervallo è?"
+          "en": "Listen to the two notes: a second (next door) or a third (one note skipped)?",
+          "fr": "Écoute les deux notes : une seconde (la voisine) ou une tierce (une note sautée) ?",
+          "es": "Escucha las dos notas: ¿una segunda (la vecina) o una tercera (una nota saltada)?",
+          "it": "Ascolta le due note: una seconda (la vicina) o una terza (una nota saltata)?"
         }
       },
       {
@@ -119,10 +119,10 @@
           }
         ],
         "prompt": {
-          "en": "Now C jumps over D and lands on E. What do you hear?",
-          "fr": "Maintenant do saute par-dessus ré et atterrit sur mi. Qu'entends-tu ?",
-          "es": "Ahora do salta por encima de re y cae en mi. ¿Qué escuchas?",
-          "it": "Ora do salta sopra re e atterra su mi. Cosa senti?"
+          "en": "And these two: a second or a third?",
+          "fr": "Et ces deux-là : une seconde ou une tierce ?",
+          "es": "¿Y estas dos: una segunda o una tercera?",
+          "it": "E queste due: una seconda o una terza?"
         }
       },
       {
@@ -150,10 +150,10 @@
           }
         ],
         "prompt": {
-          "en": "No hints this time — new notes. Step or skip: which interval is it?",
-          "fr": "Sans indice cette fois — d'autres notes. Un pas ou un saut : quel est cet intervalle ?",
-          "es": "Sin pistas esta vez, con otras notas. ¿Paso o salto: qué intervalo es?",
-          "it": "Senza aiuti questa volta, con altre note. Passo o salto: che intervallo è?"
+          "en": "Other notes: a second or a third?",
+          "fr": "D'autres notes : une seconde ou une tierce ?",
+          "es": "Otras notas: ¿una segunda o una tercera?",
+          "it": "Altre note: una seconda o una terza?"
         }
       },
       {
@@ -163,10 +163,10 @@
         "labels": "never",
         "notes": ["C4", "E4", "D4", "F4", "E4", "G4"],
         "prompt": {
-          "en": "Play this chain of broken thirds climbing up the staff.",
-          "fr": "Joue cette chaîne de tierces brisées qui grimpe sur la portée.",
-          "es": "Toca esta cadena de terceras quebradas que sube por el pentagrama.",
-          "it": "Suona questa catena di terze spezzate che sale sul pentagramma."
+          "en": "Play these notes from left to right: they go up by skipping a note, then come back one step.",
+          "fr": "Joue ces notes de gauche à droite : elles montent en sautant une note, puis reviennent d'un pas.",
+          "es": "Toca estas notas de izquierda a derecha: suben saltándose una nota y luego retroceden un paso.",
+          "it": "Suona queste note da sinistra a destra: salgono saltando una nota, poi tornano indietro di un passo."
         }
       },
       {

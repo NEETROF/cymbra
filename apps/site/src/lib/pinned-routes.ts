@@ -30,6 +30,8 @@ export interface PinnedRoute {
   pinnedBy: string;
   /** Where that consumer is declared, so the claim is checkable. */
   source: string;
+  /** The page that replaced this one, through a line of `public/_redirects`. */
+  redirectTo?: string;
 }
 
 export const PINNED_ROUTES: PinnedRoute[] = [
@@ -38,11 +40,13 @@ export const PINNED_ROUTES: PinnedRoute[] = [
   { path: "/confidentialite/", pinnedBy: "Music — Privacy Policy, fr locale; and the fr privacy URL of both listings", source: "apps/music/lib/services/legal_links.dart" },
   { path: "/en/terms/", pinnedBy: "Music — Terms of Service, every other locale", source: "apps/music/lib/services/legal_links.dart" },
   { path: "/en/privacy/", pinnedBy: "Music — Privacy Policy, every other locale; and the en/it/es privacy URL of both listings", source: "apps/music/lib/services/legal_links.dart" },
-  { path: "/account", pinnedBy: "Music — managing a web subscription", source: "apps/music/lib/screens/plan_screen.dart" },
+  { path: "/account", pinnedBy: "Music — managing a web subscription", source: "Music builds published before make-music-free (their subscription screen)" },
 
-  // Billing. A broken return path strands a payment that already went through.
-  { path: "/checkout", pinnedBy: "Paddle checkout page", source: "CYMBRA_PADDLE_CHECKOUT_PAGE (apps/music/store/SUBSCRIPTIONS.md)" },
-  { path: "/checkout/done", pinnedBy: "Paddle return URL after payment", source: "apps/music/store/SUBSCRIPTIONS.md" },
+  // The former web checkout. Nothing is sold any more (change: make-music-free), but
+  // Paddle keeps these addresses for the payments it already took: both send to the
+  // account page, where a running web subscription is managed.
+  { path: "/checkout", pinnedBy: "Paddle checkout page", source: "Paddle's default payment link (apps/music/store/SUBSCRIPTIONS.md)", redirectTo: "/account" },
+  { path: "/checkout/done", pinnedBy: "Paddle return URL after payment", source: "apps/music/store/SUBSCRIPTIONS.md", redirectTo: "/account" },
 
   // Handed out as links; an access code that 404s is a support ticket.
   { path: "/redeem", pinnedBy: "Access-code links given to users", source: "apps/music/store/SUBSCRIPTIONS.md" },
@@ -53,6 +57,10 @@ export const PINNED_ROUTES: PinnedRoute[] = [
   { path: "/en/delete-account/", pinnedBy: "Play data-deletion URL, and Apple's account-deletion requirement; and Lingua's deletion link for the English interface, and for a browser in a language the site has no deletion page in (French, Spanish and Italian each have theirs since enable-lingua-italian-speakers)", source: "Play Console — app content; apps/lingua-extension/src/account/locale.ts — `deleteAccountUrl` (re-exported by src/account/flow.ts)" },
   { path: "/music/", pinnedBy: "Marketing URL (ASC) / Website (Play), fr", source: "App Store Connect + Play Console" },
   { path: "/en/music/", pinnedBy: "Marketing URL (ASC) / Website (Play), en/it/es", source: "App Store Connect + Play Console" },
+  { path: "/es/soporte/", pinnedBy: "App Store Connect support URL, es, from the redesigned app on", source: "apps/music/store/copy/es.md" },
+  { path: "/it/assistenza/", pinnedBy: "App Store Connect support URL, it, from the redesigned app on", source: "apps/music/store/copy/it.md" },
+  { path: "/es/music/", pinnedBy: "Marketing URL (ASC) / Website (Play), es, from the redesigned app on", source: "apps/music/store/copy/es.md" },
+  { path: "/it/music/", pinnedBy: "Marketing URL (ASC) / Website (Play), it, from the redesigned app on", source: "apps/music/store/copy/it.md" },
 
   // Compiled into shipped Lingua builds and their listings' fields (change:
   // add-site-spanish-locale). The extension opens the deletion page of the reader's

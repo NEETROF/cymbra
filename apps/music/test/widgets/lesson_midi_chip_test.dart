@@ -73,8 +73,9 @@ void main() {
     await tester.tap(find.byKey(const Key('lesson-midi-port-Yamaha P-145')));
     await tester.pumpAndSettle();
     expect(midi.selectPortCalls, ['Yamaha P-145']);
-    // Connected: the pill carries the chosen port's name.
-    expect(find.text('Yamaha P-145'), findsOneWidget);
+    expect(find.text('Piano connecté'), findsOneWidget);
+    // Which one is told on a long press.
+    expect(find.byTooltip('Yamaha P-145'), findsOneWidget);
     expect(find.byIcon(Icons.usb), findsOneWidget);
     expect(find.byIcon(Icons.usb_off), findsNothing);
   });
@@ -94,6 +95,7 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(find.byIcon(Icons.usb), findsOneWidget);
-    expect(find.text('P-145'), findsOneWidget);
+    expect(find.text('Piano connecté'), findsOneWidget);
+    expect(find.byTooltip('P-145'), findsOneWidget);
   });
 }

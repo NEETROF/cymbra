@@ -27,6 +27,7 @@ import 'dart:convert';
 
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import '../state/note_label.dart' show NoteFigure;
 import 'lesson_pitch.dart';
 import 'lesson_rhythm.dart';
 
@@ -37,6 +38,39 @@ part 'course_manifest.freezed.dart';
 /// blocks (`staff`, `readPlay`, `nameNote`, `placeNote`, `rhythmTap`,
 /// `earChoice`, `buildChord`).
 const int kCourseSchemaVersion = 2;
+
+/// Which hand(s) a `piece` step imposes on the player (change:
+/// add-music-piece-lessons). Mirrors the player's hand filter without the
+/// courses module depending on the player's state types.
+enum LessonHands { right, left, both }
+
+/// How much reading help a `piece` step imposes while Wait Mode holds.
+enum LessonReadingAid { off, name, nameAndRhythm }
+
+/// Which score a `piece` step opens: a bundled score by its catalog-entry id,
+/// or a public-catalogue piece by its catalog id. Exactly one is set.
+class PieceScoreRef {
+  const PieceScoreRef.bundled(String id) : bundled = id, catalog = null;
+  const PieceScoreRef.catalog(String id) : catalog = id, bundled = null;
+
+  final String? bundled;
+  final String? catalog;
+
+  /// A stable key for the step's persisted outcome.
+  String get key => bundled != null ? 'bundled:$bundled' : 'catalog:$catalog';
+
+  @override
+  bool operator ==(Object other) =>
+      other is PieceScoreRef &&
+      other.bundled == bundled &&
+      other.catalog == catalog;
+
+  @override
+  int get hashCode => Object.hash(bundled, catalog);
+}
+
+/// The pass threshold a `piece` step uses when its manifest names none.
+const int kPieceDefaultPassPct = 60;
 
 /// Inline-localized text: language code → string. Kept as a plain map so a
 /// third-party manifest is self-contained (no dependency on the app's ARBs).
@@ -169,8 +203,13 @@ sealed class CourseBlock with _$CourseBlock {
   const factory CourseBlock.text({required InlineText text}) = TextBlock;
 
   /// A built-in notation diagram, referenced by a closed-set [id] the app knows
-  /// how to render (never an arbitrary asset).
-  const factory CourseBlock.diagram({required String id}) = DiagramBlock;
+  /// how to render (never an arbitrary asset), under a [prompt] that says what to
+  /// see in it and over a [caption].
+  const factory CourseBlock.diagram({
+    required String id,
+    @Default(<String, String>{}) InlineText prompt,
+    @Default(<String, String>{}) InlineText caption,
+  }) = DiagramBlock;
 
   /// An image shown from [url] (media is referenced, never embedded).
   const factory CourseBlock.image({
@@ -187,13 +226,15 @@ sealed class CourseBlock with _$CourseBlock {
   /// A multiple-choice / true-false question; [answerIndex] is the correct
   /// [options] entry, [feedback] is shown after answering. With [keyboard], a
   /// tappable (sounding) piano is shown above the choices — for questions that
-  /// say "look at the keyboard", the keyboard must be there to look at.
+  /// say "look at the keyboard", the keyboard must be there to look at. With
+  /// [figures], one for each of the [options], the notes they name are drawn.
   const factory CourseBlock.question({
     required InlineText prompt,
     required List<InlineText> options,
     required int answerIndex,
     @Default(<String, String>{}) InlineText feedback,
     @Default(false) bool keyboard,
+    @Default(<NoteFigure>[]) List<NoteFigure> figures,
   }) = QuestionBlock;
 
   /// Asks the user to play [notes] (MIDI) on the keyboard or a MIDI instrument.
@@ -279,6 +320,27 @@ sealed class CourseBlock with _$CourseBlock {
     @Default(<String, String>{}) InlineText prompt,
   }) = BuildChordBlock;
 
+  /// Sends the learner to the FULL score player on [score] with the settings
+  /// this step imposes, and a success threshold (change:
+  /// add-music-piece-lessons). The player returns the run's result; the step
+  /// is passed when the overall synchronisation meets [passPct], visited
+  /// otherwise — and a visited step never traps the learner.
+  const factory CourseBlock.piece({
+    required PieceScoreRef score,
+    @Default(LessonHands.both) LessonHands hands,
+    @Default(1.0) double speed,
+    @Default(true) bool waitMode,
+    @Default(false) bool metronome,
+    @Default(LessonReadingAid.name) LessonReadingAid readingAid,
+    @Default(kPieceDefaultPassPct) int passPct,
+    @Default(<String, String>{}) InlineText title,
+    @Default(<String, String>{}) InlineText prompt,
+
+    /// First notes to show, in the text of the catalogue, when they are not those
+    /// of the piece: the left hand alone.
+    String? opening,
+  }) = PieceBlock;
+
   /// A block whose `type` this build does not support — skipped at play time.
   const factory CourseBlock.unsupported({required String type}) =
       UnsupportedBlock;
@@ -339,7 +401,11 @@ CourseBlock _parseBlock(Object? raw) {
     case 'diagram':
       final id = raw['id'];
       return id is String && id.isNotEmpty
-          ? CourseBlock.diagram(id: id)
+          ? CourseBlock.diagram(
+              id: id,
+              prompt: _inline(raw['prompt']),
+              caption: _inline(raw['caption']),
+            )
           : const CourseBlock.unsupported(type: 'diagram');
     case 'image':
       return CourseBlock.image(
@@ -359,12 +425,18 @@ CourseBlock _parseBlock(Object? raw) {
       }
       final opts = [for (final o in options) _inline(o)];
       final idx = answer.clamp(0, opts.length - 1);
+      final rawFigures = raw['figures'];
+      final figures = [
+        if (rawFigures is List) ...rawFigures.map(parseFigure).nonNulls,
+      ];
       return CourseBlock.question(
         prompt: _inline(raw['prompt']),
         options: opts,
         answerIndex: idx,
         feedback: _inline(raw['feedback']),
         keyboard: raw['keyboard'] == true,
+        // A picture that does not match the answers would mislead.
+        figures: figures.length == opts.length ? figures : const [],
       );
     case 'playKey':
       final notes = raw['notes'];
@@ -509,6 +581,41 @@ CourseBlock _parseBlock(Object? raw) {
       }
       return CourseBlock.buildChord(
         notes: notes,
+        prompt: _inline(raw['prompt']),
+      );
+    case 'piece':
+      final rawRef = raw['score'];
+      PieceScoreRef? ref;
+      if (rawRef is Map) {
+        final b = rawRef['bundled'];
+        final c = rawRef['catalog'];
+        if (b is String && b.isNotEmpty) {
+          ref = PieceScoreRef.bundled(b);
+        } else if (c is String && c.isNotEmpty) {
+          ref = PieceScoreRef.catalog(c);
+        }
+      }
+      if (ref == null) return const CourseBlock.unsupported(type: 'piece');
+      final speed = raw['speed'];
+      final pass = raw['passPct'];
+      return CourseBlock.piece(
+        score: ref,
+        hands: switch (raw['hands']) {
+          'right' => LessonHands.right,
+          'left' => LessonHands.left,
+          _ => LessonHands.both,
+        },
+        speed: speed is num ? speed.toDouble().clamp(0.25, 1.0) : 1.0,
+        waitMode: raw['waitMode'] != false,
+        metronome: raw['metronome'] == true,
+        readingAid: switch (raw['readingAid']) {
+          'off' => LessonReadingAid.off,
+          'nameAndRhythm' => LessonReadingAid.nameAndRhythm,
+          _ => LessonReadingAid.name,
+        },
+        passPct: pass is int ? pass.clamp(1, 100) : kPieceDefaultPassPct,
+        opening: raw['opening'] is String ? raw['opening'] as String : null,
+        title: _inline(raw['title']),
         prompt: _inline(raw['prompt']),
       );
     default:

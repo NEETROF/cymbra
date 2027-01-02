@@ -18,7 +18,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/gen/app_localizations.dart';
-import '../screens/plan_screen.dart';
 import '../services/catalog_access_state.dart';
 import '../state/catalog_daily_access_notifier.dart';
 import '../state/score_catalog.dart';
@@ -27,10 +26,10 @@ import '../theme/cymbra_theme.dart';
 
 /// The unlock flow of a catalog piece refused by the daily quota (change:
 /// add-score-daily-access-rewards, design D8): a bottom sheet naming the piece,
-/// offering to **listen to the audio teaser** (never the MusicXML), to **unlock it
-/// for today** with points after an explicit confirmation, and carrying the
-/// subscription **upsell placeholder**. Confirming fires the unlock notifier;
-/// the outcome arrives as state and is surfaced by `CatalogUnlockListener`.
+/// offering to **listen to the audio teaser** (never the MusicXML) or to **unlock it
+/// for today** with points after an explicit confirmation. Confirming fires the
+/// unlock notifier; the outcome arrives as state and is surfaced by
+/// `CatalogUnlockListener`.
 Future<void> showCatalogUnlockSheet(
   BuildContext context,
   WidgetRef ref,
@@ -159,21 +158,6 @@ class _CatalogUnlockSheetState extends ConsumerState<_CatalogUnlockSheet> {
               icon: const Icon(Icons.lock_open),
               label: Text(l10n.catalogUnlockConfirm(cost)),
             ),
-            if (access?.upsell ?? false) ...[
-              const SizedBox(height: 12),
-              // The subscription upsell (change: add-premium-subscription): a
-              // real call to action to the plan screen, whose purchase entry is
-              // decided server-side for this platform.
-              OutlinedButton.icon(
-                key: const Key('catalog-unlock-upsell'),
-                onPressed: () {
-                  Navigator.of(context).pop();
-                  openPlanScreen(context);
-                },
-                icon: const Icon(Icons.workspace_premium, size: 18),
-                label: Text(l10n.catalogUnlockUpsellCta),
-              ),
-            ],
             const SizedBox(height: 4),
             TextButton(
               key: const Key('catalog-unlock-dismiss'),

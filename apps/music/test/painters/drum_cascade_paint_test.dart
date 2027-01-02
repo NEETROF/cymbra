@@ -16,8 +16,10 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music/theme/play_palette.dart';
 import 'package:music/painters/drum_cascade_painter.dart';
 import 'package:music/painters/drum_kit_art.dart';
+import 'package:music/painters/drum_surface_painter.dart';
 import 'package:music/state/drum_kit.dart';
 import 'package:music/state/player_data.dart';
 
@@ -46,12 +48,18 @@ void main() {
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder);
     final painter = DrumCascadePainter(
-      lanes: lanes,
-      notes: notes,
-      multiVoice: spansMultipleVoices(notes),
-      elapsedMs: 0,
-      lookAheadMs: 3000,
-      hasKick: hasKick,
+      DrumSurfaceData(
+        lanes: lanes,
+        notes: notes,
+        multiVoice: spansMultipleVoices(notes),
+        elapsedMs: 0,
+        hasKick: hasKick,
+        kit: const DrumKitPaint(
+          palette: PlayPalette.former,
+          struck: {},
+          nowMs: 0,
+        ),
+      ),
     );
     painter.paint(canvas, size);
     return (await recorder.endRecording().toImage(width, height), painter);
@@ -67,6 +75,13 @@ void main() {
       data.getUint8(offset + 2),
     );
   }
+
+  Offset strokeCentre(DrumCascadePainter painter, TimedNote note) => Offset(
+    painter
+        .kitArtFor(size)
+        .centreXOf(laneIndexOf(painter.data.lanes, note.pitch)!),
+    painter.strokeY(note.startMs.toDouble(), size),
+  );
 
   /// Channel distance between two colours, for "reads as" assertions.
   int dist(Color a, Color b) =>
@@ -87,25 +102,20 @@ void main() {
 
     // Sample INSIDE the snare stroke's disc, at the exact point the painter
     // put it.
-    final snare = painter.strokeCentre(notes[1], size);
+    final snare = strokeCentre(painter, notes[1]);
     final noteProbe = await pixel(image, snare.dx.round(), snare.dy.round());
     // Sample the bar where nothing sits over it: the hi-hat lane's clear
-    // stretch at the same instant. The bar hangs just ABOVE the onset line
-    // (its bottom edge IS the instant), so probe inside that band.
+    // stretch at the same instant.
     final hiHatX = painter.kitArtFor(size).centreXOf(0).round();
-    final barProbe = await pixel(
-      image,
-      hiHatX,
-      (snare.dy - DrumCascadePainter.kickBarHeight / 2).round(),
-    );
+    final barProbe = await pixel(image, hiHatX, snare.dy.round());
     final background = await pixel(image, hiHatX, 10);
 
-    // The note reads as its LANE's hue — not the amber bar, not background:
+    // The note reads as the hands' colour — not the amber bar, not background:
     // the note was painted over the bar, so its colour dominates at its
     // center.
-    final snareHue = kLaneHues[1];
+    final hands = PlayPalette.former.rightHand;
     expect(
-      dist(noteProbe, snareHue) < dist(noteProbe, kKickHue),
+      dist(noteProbe, hands) < dist(noteProbe, PlayPalette.former.kick),
       isTrue,
       reason:
           'the coinciding hand note must stay legible over the kick bar '
@@ -117,9 +127,9 @@ void main() {
       isTrue,
       reason: 'the kick bar must stay visible away from the notes',
     );
-    // And it reads amber-ish (the feet's colour), not the lane's.
+    // And it reads amber-ish (the feet's colour), not the hands'.
     expect(
-      dist(barProbe, kKickHue) < dist(barProbe, snareHue),
+      dist(barProbe, PlayPalette.former.kick) < dist(barProbe, hands),
       isTrue,
       reason: 'the bar carries the foot colour',
     );
@@ -134,8 +144,9 @@ void main() {
     ];
     // No kick in this score, so the single lane keeps the middle of the row.
     final (image, painter) = await paintCascade(notes, hasKick: false);
-    final closed = painter.strokeCentre(notes[0], size);
-    final open = painter.strokeCentre(notes[1], size);
+    // Beside the cross drawn on a cymbal's stroke.
+    final closed = strokeCentre(painter, notes[0]) + const Offset(14, 0);
+    final open = strokeCentre(painter, notes[1]) + const Offset(14, 0);
     final closedProbe = await pixel(
       image,
       closed.dx.round(),

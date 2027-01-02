@@ -166,6 +166,7 @@ describe("soundfonts store", () => {
       license: "CC-BY 3.0",
       attribution: "Roberto",
       instrument: "piano",
+      model: "",
       file,
     });
 
@@ -189,11 +190,12 @@ describe("soundfonts store", () => {
       label: "YDP (edited)",
       license: "CC-BY 3.0",
       attribution: "Roberto",
+      model: "grand",
     });
 
     expect(outcome.status).toBe("success");
     expect(sf.updateCalls).toEqual([
-      { id: "ydp-grand", label: "YDP (edited)", license: "CC-BY 3.0", attribution: "Roberto" },
+      { id: "ydp-grand", label: "YDP (edited)", license: "CC-BY 3.0", attribution: "Roberto", model: "grand" },
     ]);
     expect(sf.adminListCalls).toBe(1); // re-listed
   });
@@ -226,6 +228,7 @@ describe("soundfonts store", () => {
       license: "CC0-1.0",
       attribution: "",
       instrument: "piano",
+      model: "",
       file,
     });
 
@@ -248,6 +251,7 @@ describe("soundfonts store", () => {
       license: "CC0-1.0",
       attribution: "",
       instrument: "piano",
+      model: "",
       file,
     });
 
@@ -283,6 +287,7 @@ describe("soundfonts store", () => {
       license: "CC0-1.0",
       attribution: "",
       instrument: "percussion",
+      model: "",
       file,
     });
 
@@ -310,6 +315,7 @@ describe("soundfonts store", () => {
       license: "CC0-1.0",
       attribution: "",
       instrument: "keyboard",
+      model: "",
       file,
     });
 
@@ -333,6 +339,7 @@ describe("soundfonts store", () => {
       license: "CC0-1.0",
       attribution: "",
       instrument: "keyboard",
+      model: "",
       file,
     });
 
@@ -348,7 +355,7 @@ describe("soundfonts store", () => {
     setClientsForTest(clients);
     const store = useSoundFontsStore();
 
-    const outcome = await store.update({ id: "ydp-grand", label: "x", license: "x", attribution: "" });
+    const outcome = await store.update({ id: "ydp-grand", label: "x", license: "x", attribution: "", model: "" });
 
     expect(outcome.status).toBe("error");
   });

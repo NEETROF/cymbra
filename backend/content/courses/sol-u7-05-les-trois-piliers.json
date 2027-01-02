@@ -32,29 +32,29 @@
       "it": "Do, fa, sol: i tre pilastri"
     },
     "summary": {
-      "en": "Own the C, F and G chords",
-      "fr": "Maîtriser les accords de do, fa et sol",
-      "es": "Dominar los acordes de do, fa y sol",
-      "it": "Padroneggiare gli accordi di do, fa e sol"
+      "en": "Three major chords: C, F and G",
+      "fr": "Trois accords majeurs : do, fa et sol",
+      "es": "Tres acordes mayores: do, fa y sol",
+      "it": "Tre accordi maggiori: do, fa e sol"
     },
     "blocks": [
       {
         "type": "text",
         "text": {
-          "en": "Take the major triad and plant it on C, on F and on G: chords I, IV and V. Three pillars that hold up thousands of songs.",
-          "fr": "Prends la triade majeure et plante-la sur do, sur fa et sur sol : les accords I, IV et V. Trois piliers qui portent des milliers de chansons.",
-          "es": "Toma la tríada mayor y plántala sobre do, sobre fa y sobre sol: los acordes I, IV y V. Tres pilares que sostienen miles de canciones.",
-          "it": "Prendi la triade maggiore e piantala su do, su fa e su sol: gli accordi I, IV e V. Tre pilastri che reggono migliaia di canzoni."
+          "en": "With just three chords you can accompany thousands of songs: C, F and G. Sheet music sometimes calls them I, IV and V: notes 1, 4 and 5 of the scale.",
+          "fr": "Avec trois accords seulement, on accompagne des milliers de chansons : ceux de do, de fa et de sol. Dans les partitions, on les note parfois I, IV et V : la 1re, la 4e et la 5e note de la gamme.",
+          "es": "Con solo tres acordes se acompañan miles de canciones: los de do, fa y sol. En las partituras a veces se escriben I, IV y V: la 1.ª, la 4.ª y la 5.ª nota de la escala.",
+          "it": "Con tre accordi soltanto si accompagnano migliaia di canzoni: quelli di do, fa e sol. Negli spartiti a volte si scrivono I, IV e V: la 1ª, la 4ª e la 5ª nota della scala."
         }
       },
       {
         "type": "buildChord",
         "notes": ["F4", "A4", "C5"],
         "prompt": {
-          "en": "The F chord: build F, A and C together — same 1-3-5 shape, new home.",
-          "fr": "L'accord de fa : construis fa, la et do ensemble — même forme 1-3-5, nouvelle maison.",
-          "es": "El acorde de fa: construye fa, la y do juntos — la misma forma 1-3-5, nueva casa.",
-          "it": "L'accordo di fa: costruisci fa, la e do insieme — stessa forma 1-3-5, nuova casa."
+          "en": "The F chord: F, A, C. As with C, skip one white key each time.",
+          "fr": "L'accord de fa : fa, la, do. Comme pour do, saute une touche blanche à chaque fois.",
+          "es": "El acorde de fa: fa, la, do. Como con do, sáltate una tecla blanca cada vez.",
+          "it": "L'accordo di fa: fa, la, do. Come per do, salta un tasto bianco ogni volta."
         }
       },
       {
@@ -91,10 +91,10 @@
         ],
         "answerIndex": 0,
         "feedback": {
-          "en": "Yes — I, IV and V are the backbone of countless tunes, and you now own all three.",
-          "fr": "Oui — I, IV et V sont la colonne vertébrale d'innombrables mélodies, et tu possèdes désormais les trois.",
-          "es": "Sí: I, IV y V son la columna vertebral de infinidad de melodías, y ya dominas los tres.",
-          "it": "Sì: I, IV e V sono la spina dorsale di innumerevoli melodie, e ora li possiedi tutti e tre."
+          "en": "With C, F and G you can accompany thousands of songs, and you can play all three.",
+          "fr": "Avec do, fa et sol, on accompagne des milliers de chansons, et tu sais jouer les trois.",
+          "es": "Con do, fa y sol se acompañan miles de canciones, y tú sabes tocar los tres.",
+          "it": "Con do, fa e sol si accompagnano migliaia di canzoni, e tu sai suonarli tutti e tre."
         }
       },
       {
@@ -132,10 +132,10 @@
       {
         "type": "text",
         "text": {
-          "en": "C, F, G — three major triads, three pillars. With them under your hands, whole songbooks open up.",
-          "fr": "Do, fa, sol — trois triades majeures, trois piliers. Avec eux sous les doigts, des répertoires entiers s'ouvrent à toi.",
-          "es": "Do, fa, sol — tres tríadas mayores, tres pilares. Con ellos bajo tus manos se abren cancioneros enteros.",
-          "it": "Do, fa, sol — tre triadi maggiori, tre pilastri. Con loro sotto le mani si aprono interi canzonieri."
+          "en": "C, F, G: three major chords, three pillars. With them under your hands, whole songbooks open up.",
+          "fr": "Do, fa, sol : trois accords majeurs, trois piliers. Avec eux sous les doigts, des répertoires entiers s'ouvrent à toi.",
+          "es": "Do, fa, sol: tres acordes mayores, tres pilares. Con ellos bajo tus manos se abren cancioneros enteros.",
+          "it": "Do, fa, sol: tre accordi maggiori, tre pilastri. Con loro sotto le mani si aprono interi canzonieri."
         }
       }
     ]

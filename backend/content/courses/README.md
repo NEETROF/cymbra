@@ -40,8 +40,9 @@ Pitches are compact scientific spellings (`"C4"` = middle C/do central, `"F#4"`,
 `"Bb3"`); rhythm figures are `whole|half|quarter|eighth|16th` (+`dots`,
 `rest:true`). Every i18n map carries **all four** locales `en fr es it`.
 
-Passive: `text {text}` · `diagram {id}` (closed set, see `kCourseDiagramIds`) ·
-`question {prompt, options[], answerIndex, feedback}` ·
+Passive: `text {text}` · `diagram {id, prompt?, caption?}` (closed set, see
+`kCourseDiagramIds`) · `question {prompt, options[], answerIndex, feedback,
+figures?}` (`figures`: one note per option, drawn over the answers) ·
 `staff {clef: treble|bass, keyFifths?, time?: {beats,beatType}, labels?: bool,
 elements: [{p, fig, dots?} | {rest:true, fig}], caption}` ·
 `score {musicXml, prompt}` (1–2 measures, MINIMAL fixture shape).
@@ -54,6 +55,13 @@ Interactive (gate the lesson's Next):
 - `earChoice {notes[], choices: [{id, label}], answerId, gapMs?, harmonic?, reveal?, prompt}` — listen then choose.
 - `buildChord {notes[] (2–5), prompt}` — toggle keys to build the chord.
 - `playKey {notes: [midi…], prompt}` — legacy "play these keys" (keyboard only, no staff).
+- `piece {score: {bundled: <catalog-entry id>} | {catalog: <id>}, hands: right|left|both,
+  speed: 0.25–1.0, waitMode: bool, metronome: bool, readingAid: off|name|nameAndRhythm,
+  passPct: 1–100 (default 60), opening?, title, prompt}` — sends the learner to the FULL
+  player on that piece with these settings imposed; the step is passed when the score shown
+  reaches `passPct` (change: add-music-piece-lessons). `opening` gives the first notes to
+  show when they are not those of the piece, as for a left-hand step. The step can be
+  skipped at once; a run opens the gate without advancing.
 
 ## Authoring rules (enforced by the corpus test)
 
@@ -68,3 +76,11 @@ Interactive (gate the lesson's Next):
    shamed ("Presque…", never "Faux !").
 6. Note names in prose follow the locale (fr/es/it solfège do-ré-mi, en letters
    C-D-E); never hardcode one convention across locales.
+7. **Every unit closes with a piece lesson** (`sol-u<n>-07-*`, change:
+   add-music-piece-lessons): a `text` hook, a chain of `piece` steps on ONE
+   bundled score, a `text` recap. The chain **ends with a free-run step at full
+   tempo** (`waitMode: false`, `speed: 1.0`). The piece MUST only use what the
+   unit (or an earlier one) taught — clefs, note range, rhythmic figures,
+   accidentals, key signature — for the hands the step imposes; the corpus test
+   scans the MusicXML and fails a mis-filed piece. Piece lessons are exempt from
+   rule 2's v2 minimum (the piece IS the exercise), not from rule 1.

@@ -19,23 +19,16 @@ void main() {
   group('countdownLabel', () {
     test('starts at 3 and counts down one digit per second', () {
       expect(countdownLabel(kCountdownStartMs), '3');
-      expect(countdownLabel(2701), '3');
-      expect(countdownLabel(2700), '2');
-      expect(countdownLabel(1701), '2');
-      expect(countdownLabel(1700), '1');
+      expect(countdownLabel(2001), '3');
+      expect(countdownLabel(2000), '2');
+      expect(countdownLabel(1001), '2');
+      expect(countdownLabel(1000), '1');
+      expect(countdownLabel(1), '1');
     });
 
-    test('shows GO for the final stretch, then nothing at zero', () {
-      expect(countdownLabel(700), 'GO');
-      expect(countdownLabel(1), 'GO');
+    test('shows nothing once it is over', () {
       expect(countdownLabel(0), isNull);
       expect(countdownLabel(-10), isNull);
-    });
-
-    test('isCountdownGo marks only the final GO window', () {
-      expect(isCountdownGo(kCountdownStartMs), isFalse);
-      expect(isCountdownGo(700), isTrue);
-      expect(isCountdownGo(0), isFalse);
     });
   });
 }

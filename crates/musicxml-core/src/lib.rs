@@ -26,6 +26,7 @@ pub mod meta;
 pub mod model;
 pub mod mxl;
 pub mod opening;
+mod ornaments;
 mod pitch_alter;
 pub mod playback;
 pub mod repeats;
@@ -345,10 +346,11 @@ pub(crate) fn space(duration: u32, divisions: u32) -> f64 {
 /// Minimum engraving width of a measure: the left pad plus the summed spacing
 /// over the *union* of distinct time positions across all staves and voices
 /// (chord members and simultaneous notes share one column), clamped to [`FLOOR`].
+/// A note that is not printed takes no room.
 pub(crate) fn min_width(notes: &[NoteEvent], divisions: u32) -> f64 {
     // position → shortest duration starting at that position (drives the column).
     let mut columns: BTreeMap<u32, u32> = BTreeMap::new();
-    for n in notes {
+    for n in notes.iter().filter(|n| n.is_rest || !n.is_hidden) {
         let d = n.duration_divisions.max(1);
         columns
             .entry(n.position_divisions)
@@ -419,6 +421,30 @@ pub fn layout_systems(doc: &ScoreDocument, available_width: f64) -> Vec<System> 
         });
     }
     systems
+}
+
+/// A chord whose first note is not printed hands its stem and beams to the first
+/// one that is, which then leads it.
+fn lead_chords_with_printed_notes(notes: &mut [NoteEvent]) {
+    for lead in 0..notes.len() {
+        if notes[lead].is_chord || !notes[lead].is_hidden {
+            continue;
+        }
+        let printed = (lead + 1..notes.len())
+            .take_while(|&i| notes[i].is_chord)
+            .find(|&i| !notes[i].is_hidden);
+        let Some(printed) = printed else { continue };
+        notes.swap(lead, printed);
+        notes[lead].is_chord = false;
+        notes[printed].is_chord = true;
+        let beams = std::mem::take(&mut notes[printed].beams);
+        if notes[lead].beams.is_empty() {
+            notes[lead].beams = beams;
+        }
+        if notes[lead].stem.is_none() {
+            notes[lead].stem = notes[printed].stem.clone();
+        }
+    }
 }
 
 // --- Streaming parser ----------------------------------------------------
@@ -532,6 +558,12 @@ struct Parser {
     in_dynamics: bool,
     in_backup: bool,
     in_forward: bool,
+    /// The ornament sign of the open note, then those of the first part by measure
+    /// and note, resolved once every pitch is settled.
+    ornament: Option<ornaments::Sign>,
+    ornaments: BTreeMap<(u32, usize), ornaments::Sign>,
+    /// The open `<accidental-mark>` stands below its sign.
+    accidental_below: bool,
     /// Repeat notation collected for the current measure (taken per measure).
     repeat_marks: RepeatMarks,
     /// Active `<measure-repeat>` run: (group length in measures, slashes).
@@ -589,6 +621,9 @@ impl Parser {
             lyric_text: String::new(),
             in_lyric: false,
             in_dynamics: false,
+            ornament: None,
+            ornaments: BTreeMap::new(),
+            accidental_below: false,
             repeat_marks: RepeatMarks::default(),
             measure_repeat: None,
             in_measure_repeat_start: false,
@@ -611,6 +646,7 @@ impl Parser {
         match name {
             b"part" => self.current_part += 1,
             b"note" => {
+                self.ornament = None;
                 self.note = Some(NoteEvent {
                     staff: 1,
                     voice: 1,
@@ -633,6 +669,9 @@ impl Parser {
                     lyric: None,
                     unpitched: None,
                     instrument_id: None,
+                    is_hidden: attr(e, b"print-object").as_deref() == Some("no"),
+                    is_measure_rest: false,
+                    ornament: None,
                 });
             }
             b"chord" => {
@@ -648,6 +687,7 @@ impl Parser {
             b"rest" => {
                 if let Some(n) = self.note.as_mut() {
                     n.is_rest = true;
+                    n.is_measure_rest = attr(e, b"measure").as_deref() == Some("yes");
                 }
             }
             b"dot" => {
@@ -663,6 +703,15 @@ impl Parser {
                         _ => {}
                     }
                 }
+            }
+            // The first sign of a note is the one it is played with.
+            b"trill-mark" | b"inverted-mordent" | b"mordent" | b"turn"
+                if self.note.is_some() && self.ornament.is_none() =>
+            {
+                self.ornament = ornaments::Sign::of(name);
+            }
+            b"accidental-mark" => {
+                self.accidental_below = attr(e, b"placement").as_deref() == Some("below");
             }
             // Phrasing slur (in <notations>), distinct from a tie.
             b"slur" => {
@@ -1036,6 +1085,11 @@ impl Parser {
                     self.saw_alteration = true;
                 }
             }
+            b"accidental-mark" => {
+                if let Some(sign) = self.ornament.as_mut() {
+                    sign.alter(text, self.accidental_below);
+                }
+            }
             b"voice" => {
                 if let (Some(n), Ok(v)) = (self.note.as_mut(), text.parse()) {
                     n.voice = v;
@@ -1195,6 +1249,13 @@ impl Parser {
         // still advances the cursor so the surrounding notes keep their
         // positions.
         let degenerate = n.pitch.is_none() && n.unpitched.is_none() && !n.is_rest;
+        if let Some(sign) = self.ornament.take()
+            && self.current_part <= 1
+            && !degenerate
+        {
+            self.ornaments
+                .insert((self.measure_index, self.notes.len()), sign);
+        }
         if n.is_chord {
             n.position_divisions = self.last_onset;
             if !degenerate {
@@ -1213,7 +1274,8 @@ impl Parser {
     /// Finalizes the current measure (first part only), computing its geometry
     /// and resetting the per-measure cursor.
     fn finish_measure(&mut self) {
-        let notes = std::mem::take(&mut self.notes);
+        let mut notes = std::mem::take(&mut self.notes);
+        lead_chords_with_printed_notes(&mut notes);
         let directions = std::mem::take(&mut self.directions);
         let mut clefs = std::mem::take(&mut self.measure_clefs);
         // A `<backup>` lets a file write a later change first.
@@ -1281,6 +1343,7 @@ impl Parser {
         if !self.saw_alteration {
             infer_key_alterations(&mut self.measures);
         }
+        ornaments::resolve(&mut self.measures, &self.ornaments);
         // Resolve each unpitched note's General MIDI number against the
         // part-list instrument table — the ONE resolution site all four
         // consumers share. A note with no `<instrument>` reference in a part
@@ -1606,13 +1669,11 @@ mod tests {
         assert_eq!(initial, vec![(0, 1, ClefSign::G), (0, 2, ClefSign::F)]);
     }
 
-    /// The bars of the shipped Arabesque No. 1 whose left hand changes clef
+    /// The bars of the Arabesque No. 1 whose left hand changes clef
     /// part-way through the bar.
     #[test]
     fn arabesque_clef_changes_sit_where_they_are_written() {
-        let doc = parse_ok(include_str!(
-            "../../../apps/music/assets/scores/intermediate/arabesque-l-66-no-1-in-e-major.musicxml"
-        ));
+        let doc = parse_ok(include_str!("../testdata/arabesque_no_1.musicxml"));
         let inside: Vec<_> = doc
             .measures
             .iter()
@@ -1842,6 +1903,69 @@ mod tests {
     }
 
     #[test]
+    fn a_note_the_file_does_not_print_is_marked_and_keeps_its_time() {
+        let score = |print: &str| {
+            parse_ok(&format!(
+                r#"<score-partwise><part-list><score-part id="P1"/></part-list>
+            <part id="P1">
+              <measure number="1">
+                <attributes><divisions>2</divisions></attributes>
+                <note{print}><rest/><duration>2</duration><voice>1</voice><type>quarter</type></note>
+                <note><pitch><step>C</step><octave>5</octave></pitch><duration>6</duration></note>
+                <backup><duration>8</duration></backup>
+                <note><pitch><step>E</step><octave>4</octave></pitch><duration>8</duration><voice>2</voice></note>
+              </measure>
+            </part></score-partwise>"#
+            ))
+        };
+        let shown = score("");
+        assert!(shown.measures[0].notes.iter().all(|n| !n.is_hidden));
+        assert_eq!(shown, score(r#" print-object="yes""#));
+
+        let mut hidden = score(r#" print-object="no""#);
+        let rest = &mut hidden.measures[0].notes[0];
+        assert!(rest.is_rest && rest.is_hidden);
+        // Nothing else depends on it: place, length, columns.
+        rest.is_hidden = false;
+        assert_eq!(shown, hidden);
+
+        let note = parse_ok(
+            r#"<score-partwise><part-list><score-part id="P1"/></part-list>
+            <part id="P1"><measure number="1">
+              <note print-object="no"><pitch><step>C</step><octave>5</octave></pitch><duration>1</duration></note>
+            </measure></part></score-partwise>"#,
+        );
+        assert!(note.measures[0].notes[0].is_hidden);
+    }
+
+    #[test]
+    fn a_rest_for_the_whole_measure_is_marked() {
+        let doc = parse_ok(
+            r#"<score-partwise><part-list><score-part id="P1"/></part-list>
+            <part id="P1">
+              <measure number="1">
+                <attributes><divisions>1</divisions><time><beats>3</beats><beat-type>4</beat-type></time></attributes>
+                <note><rest measure="yes"/><duration>3</duration><type>whole</type></note>
+              </measure>
+              <measure number="2">
+                <note><rest measure="yes"><display-step>B</display-step><display-octave>4</display-octave></rest><duration>3</duration></note>
+              </measure>
+              <measure number="3">
+                <note><rest measure="no"/><duration>2</duration><type>half</type></note>
+                <note><rest/><duration>1</duration><type>quarter</type></note>
+              </measure>
+            </part></score-partwise>"#,
+        );
+        let marked: Vec<bool> = doc
+            .measures
+            .iter()
+            .flat_map(|m| &m.notes)
+            .map(|n| n.is_measure_rest)
+            .collect();
+        assert_eq!(marked, [true, true, false, false]);
+    }
+
+    #[test]
     fn tie_start_and_stop() {
         let doc = parse_ok(GRAND);
         let m = &doc.measures[0];
@@ -2051,6 +2175,9 @@ mod tests {
             lyric: None,
             unpitched: None,
             instrument_id: None,
+            is_hidden: false,
+            is_measure_rest: false,
+            ornament: None,
         };
         let run: Vec<NoteEvent> = (0..8).map(note).collect();
         // Eight 16th columns each get the full floor, not a compressed share.
@@ -2082,6 +2209,9 @@ mod tests {
             lyric: None,
             unpitched: None,
             instrument_id: None,
+            is_hidden: false,
+            is_measure_rest: false,
+            ornament: None,
         };
         let one = vec![note(0)];
         let two_same = vec![note(0), note(0)];
@@ -2114,6 +2244,9 @@ mod tests {
             lyric: None,
             unpitched: None,
             instrument_id: None,
+            is_hidden: false,
+            is_measure_rest: false,
+            ornament: None,
         }];
         assert!(min_width(&rest, 4) >= FLOOR);
     }

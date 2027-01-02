@@ -16,12 +16,15 @@ hands, is pruned after a retention period.
 
 ## Decisions
 
-1. **One progress record per player, piece and instrument**: best on the whole piece, best that
-   counts for mastery, best per hand or kit part, number of tries, last played, the last twenty whole-piece
-   tries (date and percentage), and whether it holds a place. Updated when a
-   session is recorded, so pruning never loses a score.
+1. **One light row per finished run**, never pruned: score, way of playing (whole, right hand, left hand,
+   part of the kit), normal speed, Wait Mode. The best scores, the number of runs and the last twenty are
+   read from these rows, so a resent run changes nothing and pruning the detail loses no score.
+   Rejected: a stored total per piece, which a resent run or a piece under two ids would make wrong.
+   A run with part of the kit muted is still sent as a practice, for the streak, and now carries its
+   score for the piece alone: it never reaches a ranking.
 2. **The device decides, the server reconciles.** Bests merge by maximum; tries merge by session
-   identifier, then only the last twenty are kept. If two offline
+   identifier, then only the last twenty are kept. A place is a dated state of a piece:
+   of two changes of the same piece, the latest wins. If two offline
    devices fill places, the three most recently played keep them and the others are set
    aside with their scores.
 3. **The places are not enforced by the server.** Refusing to serve a piece would turn a
@@ -34,6 +37,9 @@ hands, is pruned after a retention period.
 6. **Delivered in two parts**: first on the device alone, then with the server record. Until the
    second part, places and scores do not follow the player to another device and are lost when
    the app is removed; the app must not promise otherwise. The change is archived after the second.
+   The pieces played, with their whole-piece best and last date, already follow the player:
+   `add-music-played-pieces` reads them from the past sessions. The second part extends that call,
+   `PlayService.ListPlayedPieces`, with the progress record; it does not declare another one.
 
 7. **Keep what was played, up to 200 pieces** (2026-12-24). Today only favourites are kept, while the
    approved offline drawings say "your pieces stay playable". A published piano score weighs 15 kB on
@@ -60,7 +66,8 @@ libérer la place." Two actions: "Jouer à deux mains" and "Échanger".
 - The learning tunnel branch adds stars at 60 / 80 / 95 %. → Decided: one scale, 60 / 90. The
   stars are dropped before that branch is merged.
 - A piece removed from the catalogue still has a score. → It stays listed with its title and
-  cannot be replayed.
+  cannot be replayed, on the devices that already have it. The server does not send it to
+  another device: it never names a piece the player cannot open (`add-music-played-pieces`).
 - 60 % may be too easy or too hard; nobody has measured it. → Read the distribution of existing
   sessions before release, and keep both steps in configuration.
 - Same piece in two versions counts as two pieces. Accepted.

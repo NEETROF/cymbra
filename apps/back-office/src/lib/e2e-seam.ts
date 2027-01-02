@@ -509,7 +509,7 @@ export function installE2EClients(): void {
         );
       },
       // Public catalog listing (preview font picker on review/detail).
-      listSoundFonts: async () => ({ soundfonts: soundfonts.map(({ id, label }) => ({ id, label })) }),
+      listSoundFonts: async () => ({ soundfonts: soundfonts.map(({ id, label, model }) => ({ id, label, model })) }),
       // SoundFont catalog admin (change: add-soundfont-back-office-management).
       adminSearchUserScores: async (req: { ownerId?: string; title?: string }) => {
         failIfSet("adminSearchUserScores");

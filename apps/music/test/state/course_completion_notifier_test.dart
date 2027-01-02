@@ -16,12 +16,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music/services/preferences_service.dart';
 import 'package:music/state/course_completion_notifier.dart';
+import 'package:music/state/session_notifier.dart';
 
 import '../support/prefs_fakes.dart';
+import '../support/session_fakes.dart';
 
 ProviderContainer _container(FakePreferencesService prefs) {
   final c = ProviderContainer(
-    overrides: [preferencesServiceProvider.overrideWithValue(prefs)],
+    overrides: [
+      preferencesServiceProvider.overrideWithValue(prefs),
+      sessionNotifierProvider.overrideWith(FixedSession.new),
+    ],
   );
   final sub = c.listen(courseCompletionProvider, (_, _) {});
   addTearDown(sub.close);

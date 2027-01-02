@@ -14,6 +14,7 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music/services/clock_service.dart';
 import 'package:music/services/audio_service.dart';
 import 'package:music/services/midi_service.dart';
 import 'package:music/services/preferences_service.dart';
@@ -428,7 +429,7 @@ void main() {
       expect(struck, hasLength(1));
       // Freshly stamped: the release cleared nothing.
       expect(
-        DateTime.now().millisecondsSinceEpoch - struck.values.first,
+        container.read(clockProvider).nowMs() - struck.values.first,
         lessThan(1000),
       );
     });

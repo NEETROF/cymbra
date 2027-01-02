@@ -14,9 +14,9 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:grpc/grpc.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
+import 'package:music/services/auth_service.dart';
 import 'package:music/services/profile_service.dart';
 import 'package:music/state/profile_notifier.dart';
 
@@ -58,7 +58,7 @@ void main() {
           'public',
           dateOfBirth: anyNamed('dateOfBirth'),
         ),
-      ).thenThrow(GrpcError.failedPrecondition('too young'));
+      ).thenThrow(const AuthException(AuthError.failedPrecondition));
       final c = _container(service);
 
       await c
@@ -67,7 +67,10 @@ void main() {
 
       final state = c.read(profileVisibilityControllerProvider);
       expect(state.hasError, isTrue);
-      expect((state.error as GrpcError).code, StatusCode.failedPrecondition);
+      expect(
+        (state.error as AuthException).error,
+        AuthError.failedPrecondition,
+      );
     },
   );
 

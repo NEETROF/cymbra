@@ -2,7 +2,7 @@
 
 ## Context
 
-Design source: four private design documents: "Cymbra Music, écrans et refonte" (piano and shared screens), "Cymbra Music, refonte batterie" (drums), "Cymbra Music, refonte, suite des écrans" (piano and drums, screens numbered 178 to 290, one page per theme) and "Cymbra Music, refonte, thème clair" (light version of 137 screens, same numbers). A document holds 512 files at most, hence the split. "Drums N" below is column N of the second one.
+Design source: four private design documents: "Cymbra Music, écrans et refonte" (piano and shared screens), "Cymbra Music, refonte batterie" (drums), "Cymbra Music, refonte, suite des écrans" (piano and drums, screens numbered 178 to 322, one page per theme) and "Cymbra Music, refonte, thème clair" (light version of 137 screens, same numbers). A document holds 512 files at most, hence the split. "Drums N" below is column N of the second one.
 
 Colours are static constants in `apps/music/lib/theme/cymbra_theme.dart`, always dark, and
 about 90 Dart files use them or raw colours. No font is bundled for text. The app is locked in
@@ -31,7 +31,7 @@ landscape, which the drawings assume.
    | accent / on accent | `#C6ABFF` / `#1D1230` | `#5B2BC4` / `#FFFFFF` |
    | right hand | `#7FB2FF` | `#1D5FD6` |
    | left hand | `#FFB454` | `#A85E00` |
-   | success | `#79E2B0` | `#0E7D52` |
+   | success | `#79E2B0` | `#0D704A` |
    | paper | `#F7F1E3` | `#FFFBF0` |
 
 2. **Fonts are bundled, not downloaded** (Bricolage Grotesque for titles, Instrument Sans for
@@ -40,8 +40,23 @@ landscape, which the drawings assume.
    for sheet music already exists and is not overridden by the app theme.
 4. **The rail follows existing visibility rules**: drums hidden when their flag is off,
    signed-in destinations offer sign-in to a guest instead of disappearing.
-5. **Migrate by screen, behind a build-time switch** on a long branch, and remove the switch
-   at the end. Releasing screen by screen would show two looks side by side.
+   The areas have their own navigator beside the rail: a page opened from one of them (help,
+   profile, licences) keeps the rail, as drawn. What is drawn without it covers the window: the
+   player, lessons, adding a score, sign-in and adding a password. The system's back button returns
+   to Play. The settings open from a gear beside the profile, or beside the sign-in for a guest: in
+   the rail, so from every area, or in the header of the home on a phone, whose rail has neither.
+   The profile keeps its own gear. (Decided on 2026-12-28: a player looking for the language had not
+   found the settings, then only in the profile.) On a phone, where the rail does not show it, the
+   player's own profile has an arrow back to the home. (Decided on 2026-12-28, after a phone trial.)
+   Beside it, the visibility button is a lock or a globe alone: with its text, short names were cut.
+   An icon does not say that a tap would make the profile public, so it opens the privacy group of the
+   settings instead of changing anything.
+5. **Migrate by screen on a long branch, `final/music-redesign`, without a switch.** The branch
+   alone keeps the unfinished redesign out of the releases, which would otherwise show two looks
+   side by side; it reaches `main` in one pull request, once everything is validated. Inside the
+   branch, `MaterialApp` keeps the former theme and each redesigned screen is wrapped in
+   `RedesignTheme`, so a screen not redesigned yet never mixes the two looks. With the last screen,
+   `MaterialApp` takes the new theme and the wrapper is removed.
 
 ## Order of the redesign
 
@@ -56,7 +71,18 @@ landscape, which the drawings assume.
 | 4 | choice of the sound pictures in the back office | one field; the default pictures ship in step 2 |
 
 `make-music-free` is independent and can ship at any step. Between steps 2 and 3 the home has no
-places: that temporary home is drawn and approved (drawings 186 to 189).
+places: that temporary home is drawn and approved (drawings 186 to 189, and 291 to 306 for the first day,
+with and without an account, and offline; 307 to 322 for the first pieces and unconnected drums).
+
+Until the places ship:
+
+- Drawings 81, 83, 159 and 200, which name them, are not the reference for the home.
+- **One to four pieces played**: the last one in the big card, the first lesson (or the kit) and the week
+  beside it, and below the other pieces played, completed with included pieces marked "À découvrir".
+  The full home starts at five pieces; an empty slot is completed the same way.
+- **No "Tous" button**: it opens "Mes scores", which comes with the places.
+- **A piece without a score on the whole piece** says "Pas encore de score", without a percentage or bar.
+- **Drums not connected**: the kit card says so and its button opens the answer of the help.
 
 ## Community and Discord
 
@@ -163,6 +189,47 @@ one by one with the product owner.
 - **Name of a sound**: its picture model gives the title in the player's language, its own name comes
   below. Until step 4 gives a model to the catalogue sounds, the title is the sound's own name.
 - **Proposed sounds**: waiting, refused with the reason, accepted. The app already receives these states.
+- **Level**: the app shows the server's level plus one everywhere, so a new player is at level 1
+  (product decision, 2026-12-27).
+- **Collections** hold the player's own scores only, as today (product decision, 2026-12-27). The
+  drawings show only such scores.
+- **Certification of a proposal**: the player certifies the right to distribute the score or the sound, as
+  today (product decision, 2026-12-27).
+- **Two deletions**: the settings offer "Erase my Music data", which keeps the Cymbra account and the other
+  apps, and "Delete my Cymbra account", which erases everything everywhere. What was published in the
+  catalogue stays online in both cases. The first one needs a server function that does not exist yet: it
+  comes with its own change, and its line is not shown before that.
+- **Paper background**: at the update, every player gets it once, whatever they had chosen; they can then
+  change it (product decision, 2026-12-27).
+- **Kit settings on a phone** also lead to the page that shows the strokes live.
+- **Message of a waiting piece on the piano staff** (`Refonte-ouverture-portee-*`): on the row of the
+  hands, at the foot of the sheet, where it covers no note. The staff keeps that row free all the
+  time, so nothing moves at the first note; a piece that reaches far down is drawn smaller for it.
+  Where the row is too narrow it gives up, in this order: the long sentence, the sentence, the words
+  of the secondary button, the single line of the title, the words of the main button. Text grows up
+  to 1.3 times there.
+- **The same on the other views**: the drum staff of a tablet or a computer has the same row
+  (`Refonte-batterie-ouverture-portee-*`). A phone has no room for it under the drum staff, and the full
+  page has none at all: there, a bar floats at the very bottom, over the kit
+  (`Refonte-batterie-ouverture-portee-*-mobile`) or over the last line of the page
+  (`Refonte-ouverture-partition-*`). When the passage to play starts on the line the bar would cover,
+  that line heads the page instead.
+- **The same on the piano cascade** (`Refonte-ouverture-*`, `Refonte-ouverture-sans-clavier-*`): the same
+  opaque bar, at the top of the falling notes. A long first note passes under it, never its name nor the
+  keys. The drum cascade and the stage keep their own card.
+- **Names on the falling notes** (`Refonte-lecteur-mobile`): on a phone, only the notes being played and
+  the next ones are named; larger screens name them all. A note keeps the exact width of its key and its
+  name fits inside with a margin, its accidental under the letter when it must; on the narrow black keys
+  of a phone every name is read upwards. Once the note goes under
+  the line its name stays above it, and leaves whole when there is no more room. A white note partly
+  under the black one struck with it carries its name on the part that shows.
+- **Piece not on the device, offline**: the page says that a favourite can be played anywhere, since
+  favourites are what is kept offline. It then offers up to four
+  pieces that open without a network ("Jouables tout de suite", three on a phone): favourites whose
+  copy can be read, then the pieces included in the app. The line under a
+  title is its best score on this device: "À reprendre à 45 %" below 60 %, the percentage alone from
+  there and on a phone. A piece without a score shows its composer, and without any such piece the
+  message stands alone; neither case is drawn.
 - **Rating details**: ratings given, first ratings and agreement come from what the profile already
   reads.
 - **Favourites** stay a mark on a piece. They keep it offline and list it under "Mes partitions"; they
@@ -214,11 +281,13 @@ accepts new names without a change.
 
 ## Screens without a drawing
 
-None left on the audit's list (2026-12-26). The last ones, drawings 186 to 290, are approved and copied to
+None left on the audit's list (2026-12-26). The last ones, drawings 186 to 322, are approved and copied to
 `design/music`:
 
 | Theme | Drawings |
 |---|---|
+| Temporary home: first day with an account, as a guest, offline; pieces played, offline | 291 to 306 |
+| Temporary home: one piece without a score, three pieces; drums not connected | 307 to 322 |
 | With and without an account: temporary home, invitation, sign-in, guest catalogue, notification, drums offered to a pianist, name | 186 to 197, 287 to 290 |
 | Scores and points: offline, empty, one try, many tries, points detail | 198 to 201, 255 to 262 |
 | Community rankings: drums, start of a season, past seasons | 206 to 209 |

@@ -32,19 +32,19 @@
       "it": "L'armatura: sol maggiore e fa maggiore"
     },
     "summary": {
-      "en": "One sign at the clef alters the whole piece",
-      "fr": "Un signe à la clé altère toute la pièce",
-      "es": "Un signo junto a la clave altera toda la pieza",
-      "it": "Un segno alla chiave altera tutto il brano"
+      "en": "One sign at the start of the staff changes a note in the whole piece.",
+      "fr": "Un signe au début de la portée change une note dans tout le morceau.",
+      "es": "Un signo al principio del pentagrama cambia una nota en toda la pieza.",
+      "it": "Un segno all’inizio del pentagramma cambia una nota in tutto il brano."
     },
     "blocks": [
       {
         "type": "text",
         "text": {
-          "en": "Start the scale recipe on G and you need one F♯; start on F and you need one B♭. Instead of rewriting the sign every time, the key signature writes it once, right after the clef.",
-          "fr": "Commence la recette de la gamme sur sol et il te faut un fa♯ ; commence sur fa et il te faut un si♭. Plutôt que de réécrire le signe à chaque fois, l'armure l'écrit une seule fois, juste après la clé.",
-          "es": "Empieza la receta de la escala en sol y necesitas un fa♯; empieza en fa y necesitas un si♭. En vez de reescribir el signo cada vez, la armadura lo escribe una sola vez, justo después de la clave.",
-          "it": "Inizia la ricetta della scala da sol e ti serve un fa♯; inizia da fa e ti serve un si♭. Invece di riscrivere il segno ogni volta, l'armatura lo scrive una sola volta, subito dopo la chiave."
+          "en": "Starting from G, you need F♯ instead of F to keep the same distances. Rather than writing ♯ every time, it is written once at the start: the key signature.",
+          "fr": "En partant de sol, il faut jouer fa♯ au lieu de fa pour garder les mêmes écarts. Plutôt que d'écrire ♯ à chaque fois, on l'écrit une seule fois au début : c'est l'armure.",
+          "es": "Si empiezas en sol, hay que tocar fa♯ en vez de fa para mantener las mismas distancias. En lugar de escribir ♯ cada vez, se escribe una sola vez al principio: es la armadura.",
+          "it": "Partendo da sol, bisogna suonare fa♯ al posto di fa per mantenere le stesse distanze. Invece di scrivere ♯ ogni volta, lo si scrive una volta sola all'inizio: è l'armatura."
         }
       },
       {
@@ -62,10 +62,10 @@
           { "p": "G5", "fig": "quarter" }
         ],
         "caption": {
-          "en": "G major: one sharp at the clef — every F is now F♯, and nothing is rewritten on the notes.",
-          "fr": "Sol majeur : un dièse à la clé — chaque fa devient fa♯, et rien n'est réécrit sur les notes.",
-          "es": "Sol mayor: un sostenido junto a la clave — cada fa se vuelve fa♯, y nada se reescribe en las notas.",
-          "it": "Sol maggiore: un diesis alla chiave — ogni fa diventa fa♯, e nulla è riscritto sulle note."
+          "en": "G major: one sharp at the start of the staff. Every F becomes F♯, and nothing is rewritten on the notes.",
+          "fr": "Sol majeur : un dièse au début de la portée. Chaque fa devient fa♯, et rien n'est réécrit sur les notes.",
+          "es": "Sol mayor: un sostenido al principio del pentagrama. Cada fa se vuelve fa♯, y nada se reescribe en las notas.",
+          "it": "Sol maggiore: un diesis all’inizio del pentagramma. Ogni fa diventa fa♯, e nulla è riscritto sulle note."
         }
       },
       {
@@ -77,9 +77,9 @@
         "notes": ["F#5"],
         "prompt": {
           "en": "The staff shows a plain F on the top line — but the key signature makes it F♯. Play it.",
-          "fr": "La portée montre un fa tout simple sur la dernière ligne — mais l'armure en fait un fa♯. Joue-le.",
-          "es": "El pentagrama muestra un fa normal en la última línea — pero la armadura lo convierte en fa♯. Tócalo.",
-          "it": "Il pentagramma mostra un fa semplice sull'ultima riga — ma l'armatura lo rende fa♯. Suonalo."
+          "fr": "La portée montre un fa tout simple sur la ligne du haut — mais l'armure en fait un fa♯. Joue-le.",
+          "es": "El pentagrama muestra un fa normal en la línea de arriba — pero la armadura lo convierte en fa♯. Tócalo.",
+          "it": "Il pentagramma mostra un fa semplice sulla riga più alta — ma l'armatura lo rende fa♯. Suonalo."
         }
       },
       {
@@ -107,10 +107,10 @@
           { "p": "Bb4", "fig": "quarter" }
         ],
         "caption": {
-          "en": "F major: one flat at the clef — every B is now B♭.",
-          "fr": "Fa majeur : un bémol à la clé — chaque si devient si♭.",
-          "es": "Fa mayor: un bemol junto a la clave — cada si se vuelve si♭.",
-          "it": "Fa maggiore: un bemolle alla chiave — ogni si diventa si♭."
+          "en": "F major: one flat at the start of the staff. Every B becomes B♭.",
+          "fr": "Fa majeur : un bémol au début de la portée. Chaque si devient si♭.",
+          "es": "Fa mayor: un bemol al principio del pentagrama. Cada si se vuelve si♭.",
+          "it": "Fa maggiore: un bemolle all’inizio del pentagramma. Ogni si diventa si♭."
         }
       },
       {
@@ -137,33 +137,33 @@
         },
         "options": [
           {
-            "en": "It alters its notes once, for the whole piece",
-            "fr": "Elle altère ses notes une fois pour toute la pièce",
-            "es": "Altera sus notas una vez para toda la pieza",
-            "it": "Altera le sue note una volta per tutto il brano"
+            "en": "It changes its notes in the whole piece",
+            "fr": "Elle change ses notes dans tout le morceau",
+            "es": "Cambia sus notas en toda la pieza",
+            "it": "Cambia le sue note in tutto il brano"
           },
           {
-            "en": "It alters only the first note after the clef",
-            "fr": "Elle n'altère que la première note après la clé",
-            "es": "Solo altera la primera nota después de la clave",
-            "it": "Altera solo la prima nota dopo la chiave"
+            "en": "It changes only the first note after the clef",
+            "fr": "Elle ne change que la première note après la clé",
+            "es": "Solo cambia la primera nota después de la clave",
+            "it": "Cambia solo la prima nota dopo la chiave"
           }
         ],
         "answerIndex": 0,
         "feedback": {
-          "en": "Right — one sharp at the clef and every F in the piece is F♯, in every octave.",
-          "fr": "C'est ça — un dièse à la clé, et chaque fa de la pièce devient fa♯, à toutes les octaves.",
-          "es": "Eso es — un sostenido junto a la clave y cada fa de la pieza es fa♯, en todas las octavas.",
-          "it": "Proprio così — un diesis alla chiave e ogni fa del brano è fa♯, in tutte le ottave."
+          "en": "One sharp at the start of the staff, and every F in the piece becomes F♯, high or low.",
+          "fr": "Un dièse au début de la portée, et chaque fa du morceau devient fa♯, grave ou aigu.",
+          "es": "Un sostenido al principio del pentagrama, y cada fa de la pieza se vuelve fa♯, grave o agudo.",
+          "it": "Un diesis all’inizio del pentagramma, e ogni fa del brano diventa fa♯, grave o acuto."
         }
       },
       {
         "type": "text",
         "text": {
-          "en": "You read your first key signatures: G major with its F♯, F major with its B♭. One sign at the clef, and the whole piece follows.",
-          "fr": "Tu as lu tes premières armures : sol majeur avec son fa♯, fa majeur avec son si♭. Un signe à la clé, et toute la pièce suit.",
-          "es": "Leíste tus primeras armaduras: sol mayor con su fa♯, fa mayor con su si♭. Un signo junto a la clave, y toda la pieza obedece.",
-          "it": "Hai letto le tue prime armature: sol maggiore con il suo fa♯, fa maggiore con il suo si♭. Un segno alla chiave, e tutto il brano segue."
+          "en": "You read your first key signatures: G major with its F♯, F major with its B♭. One sign at the start of the staff, and the whole piece follows.",
+          "fr": "Tu as lu tes premières armures : sol majeur avec son fa♯, fa majeur avec son si♭. Un signe au début de la portée, et tout le morceau suit.",
+          "es": "Leíste tus primeras armaduras: sol mayor con su fa♯, fa mayor con su si♭. Un signo al principio del pentagrama, y toda la pieza obedece.",
+          "it": "Hai letto le tue prime armature: sol maggiore con il suo fa♯, fa maggiore con il suo si♭. Un segno all’inizio del pentagramma, e tutto il brano segue."
         }
       }
     ]

@@ -12,96 +12,77 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/gen/app_localizations.dart';
 import '../services/legal_links.dart';
 import '../state/app_locale.dart';
-import '../theme/cymbra_theme.dart';
+import '../theme/cymbra_metrics.dart';
+import '../theme/cymbra_tokens.dart';
+import '../theme/cymbra_type.dart';
 
-/// Fine print, sized and coloured the same wherever it appears: the sign-in
-/// consent line and the subscription flow, which App Store guideline 3.1.2
-/// requires to carry the Terms and privacy links itself.
-const legalBodyStyle = TextStyle(
-  color: CymbraColors.onSurfaceVariant,
-  fontSize: 12,
-  height: 1.4,
-);
-
-/// A tappable legal link.
-///
-/// Goes through [legalLinkLauncherProvider] rather than opening a URL directly,
-/// so a test asserts on the [Uri] instead of on a browser. Sized to sit inline
-/// in a [Text.rich] span as well as on its own.
-class LegalLink extends ConsumerWidget {
-  const LegalLink({required this.label, required this.url, super.key});
-
-  final String label;
-  final Uri url;
-
-  static const _style = TextStyle(
-    color: CymbraColors.primary,
-    fontSize: 12,
-    height: 1.4,
-    decoration: TextDecoration.underline,
-    decorationColor: CymbraColors.primary,
-  );
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) => GestureDetector(
-    onTap: () => ref.read(legalLinkLauncherProvider).open(url),
-    child: Text(label, style: _style),
-  );
-}
-
-/// "By continuing, you accept the Terms and the Privacy Policy", with both
+/// "By continuing, you accept the terms and the privacy policy", with both
 /// references tappable.
 ///
-/// Shown on every surface where a user signs in or creates an account — the
-/// entry screen and the contextual sign-in surface alike (spec `legal-links`,
-/// "Consent notice at account entry") — so an account is never created without
-/// it, whichever way the user reached sign-in. [keyPrefix] keeps each surface's
-/// links addressable on their own in tests (`entry-legal-terms`,
-/// `invite-legal-terms`). URLs follow the active locale.
-class LegalConsent extends ConsumerWidget {
-  const LegalConsent({required this.keyPrefix, super.key});
-
-  final String keyPrefix;
+/// Shown on every surface where a user signs in or creates an account (spec
+/// `legal-links`, "Consent notice at account entry"), so an account is never
+/// created without it, whichever way the user reached sign-in. Links go through
+/// [legalLinkLauncherProvider], so a test asserts on the [Uri] instead of on a
+/// browser, and follow the active locale.
+class LegalConsent extends ConsumerStatefulWidget {
+  const LegalConsent({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final links = legalLinksFor(ref.watch(appLocaleProvider).languageCode);
+  ConsumerState<LegalConsent> createState() => _LegalConsentState();
+}
 
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 360),
-      child: Text.rich(
-        TextSpan(
-          children: [
-            TextSpan(text: l10n.entryLegalPrefix),
-            WidgetSpan(
-              alignment: PlaceholderAlignment.middle,
-              child: LegalLink(
-                key: Key('$keyPrefix-legal-terms'),
-                label: l10n.legalTerms,
-                url: links.terms,
-              ),
-            ),
-            TextSpan(text: l10n.entryLegalSeparator),
-            WidgetSpan(
-              alignment: PlaceholderAlignment.middle,
-              child: LegalLink(
-                key: Key('$keyPrefix-legal-privacy'),
-                label: l10n.legalPrivacy,
-                url: links.privacy,
-              ),
-            ),
-            TextSpan(text: l10n.entryLegalSuffix),
-          ],
-        ),
-        textAlign: TextAlign.center,
-        style: legalBodyStyle,
+class _LegalConsentState extends ConsumerState<LegalConsent> {
+  late final _terms = TapGestureRecognizer()
+    ..onTap = () => _open((l) => l.terms);
+  late final _privacy = TapGestureRecognizer()
+    ..onTap = () => _open((l) => l.privacy);
+
+  void _open(Uri Function(LegalLinks links) pick) {
+    final links = legalLinksFor(ref.read(appLocaleProvider).languageCode);
+    ref.read(legalLinkLauncherProvider).open(pick(links));
+  }
+
+  @override
+  void dispose() {
+    _terms.dispose();
+    _privacy.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final compact = context.metrics.compact;
+    final link = emphasis(color: context.tokens.text);
+    return Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(text: l10n.entryLegalPrefix),
+          TextSpan(
+            text: l10n.legalTermsInline,
+            style: link,
+            recognizer: _terms,
+          ),
+          TextSpan(text: l10n.entryLegalSeparator),
+          TextSpan(
+            text: l10n.legalPrivacyInline,
+            style: link,
+            recognizer: _privacy,
+          ),
+          TextSpan(text: l10n.entryLegalSuffix),
+        ],
+      ),
+      textAlign: TextAlign.center,
+      style: context.type.muted(
+        compact ? TextSize.s12 : TextSize.s14,
+        height: compact ? 17 / 12 : 20 / 14,
       ),
     );
   }

@@ -16,6 +16,7 @@ import 'dart:ui' show PictureRecorder;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music/theme/play_palette.dart';
 import 'package:music/painters/piano_keyboard_painter.dart';
 import 'package:music/painters/piano_layout.dart';
 import 'package:music/painters/staff_painter.dart';
@@ -194,6 +195,7 @@ void main() {
       await tester.pumpWidget(
         _host(
           const PianoKeyboardPainter(
+            palette: PlayPalette.former,
             layout: _layout,
             activeNotes: {60, 64},
             // Name the loaded test face so the octave anchors render as words
@@ -217,6 +219,7 @@ void main() {
           // 60 correct (green), 64 expected (teal), 62 pressed-only (purple),
           // 61 expected black key (teal + outline).
           const PianoKeyboardPainter(
+            palette: PlayPalette.former,
             layout: _layout,
             activeNotes: {60, 62},
             requiredNotes: {60, 64, 61},
@@ -235,6 +238,7 @@ void main() {
       await tester.pumpWidget(
         _host(
           const SynthesiaPainter(
+            palette: PlayPalette.former,
             layout: _layout,
             notes: _notes,
             elapsedMs: 250,
@@ -438,6 +442,7 @@ void main() {
     await tester.pumpWidget(
       _host(
         const PianoKeyboardPainter(
+          palette: PlayPalette.former,
           layout: _layout,
           activeNotes: {60, 62}, // 60 correct, 62 pressed-only
           requiredNotes: {60, 64, 61}, // 64 expected white, 61 expected black
@@ -451,21 +456,35 @@ void main() {
   group('shouldRepaint', () {
     test('keyboard repaints only when inputs change', () {
       const notes = {60};
-      const a = PianoKeyboardPainter(layout: _layout, activeNotes: notes);
-      const b = PianoKeyboardPainter(layout: _layout, activeNotes: notes);
+      const a = PianoKeyboardPainter(
+        palette: PlayPalette.former,
+        layout: _layout,
+        activeNotes: notes,
+      );
+      const b = PianoKeyboardPainter(
+        palette: PlayPalette.former,
+        layout: _layout,
+        activeNotes: notes,
+      );
       expect(a.shouldRepaint(b), isFalse);
-      const c = PianoKeyboardPainter(layout: _layout, activeNotes: {61});
+      const c = PianoKeyboardPainter(
+        palette: PlayPalette.former,
+        layout: _layout,
+        activeNotes: {61},
+      );
       expect(a.shouldRepaint(c), isTrue);
     });
 
     test('keyboard repaints when requiredNotes change', () {
       const active = {60};
       const a = PianoKeyboardPainter(
+        palette: PlayPalette.former,
         layout: _layout,
         activeNotes: active,
         requiredNotes: {62},
       );
       const b = PianoKeyboardPainter(
+        palette: PlayPalette.former,
         layout: _layout,
         activeNotes: active,
         requiredNotes: {64},
@@ -474,21 +493,31 @@ void main() {
     });
 
     test('keyboard repaints when the displayed range changes', () {
-      const a = PianoKeyboardPainter(layout: _layout, activeNotes: {60});
+      const a = PianoKeyboardPainter(
+        palette: PlayPalette.former,
+        layout: _layout,
+        activeNotes: {60},
+      );
       const wider = PianoLayout(width: 600, lowPitch: 21, highPitch: 108);
-      const b = PianoKeyboardPainter(layout: wider, activeNotes: {60});
+      const b = PianoKeyboardPainter(
+        palette: PlayPalette.former,
+        layout: wider,
+        activeNotes: {60},
+      );
       expect(a.shouldRepaint(b), isTrue);
     });
 
     test('synthesia repaints when the playhead moves', () {
       const active = {60};
       const a = SynthesiaPainter(
+        palette: PlayPalette.former,
         layout: _layout,
         notes: _notes,
         elapsedMs: 0,
         activeNotes: active,
       );
       const b = SynthesiaPainter(
+        palette: PlayPalette.former,
         layout: _layout,
         notes: _notes,
         elapsedMs: 100,

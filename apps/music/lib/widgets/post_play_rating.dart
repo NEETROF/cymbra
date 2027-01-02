@@ -17,124 +17,185 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../components/buttons.dart';
+import '../components/panel.dart';
+import '../components/star_rating.dart';
 import '../l10n/gen/app_localizations.dart';
+import '../layout/device_class.dart';
 import '../state/post_play_rating_core.dart';
 import '../state/post_play_rating_notifier.dart';
-import '../theme/cymbra_theme.dart';
+import '../theme/app_theme.dart';
+import '../theme/cymbra_metrics.dart';
+import '../theme/cymbra_type.dart';
+import '../theme/redesign_theme.dart';
 import 'app_snackbar.dart';
 
-/// The rating affordance shown after playing a piece (change:
-/// add-post-play-rating-prompt): one compact row of 1–5 stars, which becomes a
-/// thanks line once submitted.
+/// "Do you like this score?" with five stars, on the end-of-piece screen of a
+/// large format (change: add-post-play-rating). It stays once answered, to say
+/// thank you.
 ///
-/// Deliberately **not** gated on any listening threshold: the user has just
-/// performed the piece. Only the end-of-piece summary shows it; leaving a piece
-/// early asks nothing (change: remove-music-rating-deck).
-///
-/// Being shown costs the score nothing: only a rating or an explicit refusal (the
-/// "not this one" button) retires it from future prompts, so closing a summary to
-/// leave the player does not silently burn the chance to rate the piece. Callers
-/// only mount it when `postPlayRatingEligibleProvider` says so.
+/// The caller mounts it when `postPlayRatingEligibleProvider` says so, and keeps
+/// it.
 class PostPlayRatingRow extends ConsumerWidget {
-  const PostPlayRatingRow({super.key, this.onAnswered});
-
-  /// Run once the user has **answered** — rated or refused. The summary
-  /// hides the row on it. The outcome itself is confirmed by a toast, not in place, so the row
-  /// never has to survive its own answer.
-  final VoidCallback? onAnswered;
+  const PostPlayRatingRow({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final data = ref.watch(postPlayRatingProvider).valueOrNull;
-
-    final stars = [
-      for (var star = 1; star <= 5; star++)
-        IconButton(
-          key: Key('post-play-star-$star'),
-          tooltip: l10n.postPlayRatingStarTooltip(star),
-          iconSize: 20,
-          // IconButton reserves a 48×48 Material tap target. In the summary modal
-          // that alone is taller than the whole row can afford on a phone-landscape
-          // viewport, and `constraints` does NOT override it — only shrinking the
-          // tap target does. 28×28 stays comfortably tappable for a star.
-          style: IconButton.styleFrom(
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            minimumSize: const Size(28, 28),
-            padding: EdgeInsets.zero,
+    final given = data != null && !data.failed ? data.submittedStars : null;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Semantics(
+          liveRegion: true,
+          child: Text(
+            given != null && data!.rated == RatedState.rated
+                ? _thanks(l10n, data.pointsAwarded)
+                : l10n.postPlayRatingPrompt,
+            style: context.type.text(
+              context.metrics.compact ? TextSize.s14 : TextSize.s16,
+              weight: FontWeight.w600,
+            ),
           ),
-          visualDensity: VisualDensity.compact,
-          icon: const Icon(Icons.star_border, color: CymbraColors.primary),
-          onPressed: () {
-            unawaited(ref.read(postPlayRatingProvider.notifier).submit(star));
-            onAnswered?.call();
-          },
         ),
-    ];
-
-    final label = Text(
-      l10n.postPlayRatingPrompt,
-      textAlign: TextAlign.center,
-      style: const TextStyle(
-        fontSize: 12,
-        color: CymbraColors.onSurfaceVariant,
-      ),
-    );
-
-    final decline = TextButton(
-      key: const Key('post-play-rating-skip'),
-      style: TextButton.styleFrom(
-        visualDensity: VisualDensity.compact,
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        minimumSize: const Size(0, 28),
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      ),
-      onPressed: () {
-        final id = data?.catalogId;
-        if (id != null) {
-          unawaited(ref.read(postPlayRatingProvider.notifier).decline(id));
-        }
-        onAnswered?.call();
-      },
-      child: Text(l10n.postPlayRatingSkip),
-    );
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      // Two tight lines, not four: the modal caps at 420 px wide, so the question
-      // and the five stars cannot share a line, but the stars and the refusal
-      // can. What matters is the total height: the statistics above need the
-      // room on a phone-landscape viewport.
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          label,
-          // Wrap, not Row: "Don't ask again" is a long label in several
-          // languages, and on a narrow portrait window the stars plus the button
-          // exceed the modal's inner width. Wrapping to a second line is a
-          // graceful degradation; a Row would throw an overflow.
-          Wrap(
-            alignment: WrapAlignment.center,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 4,
-            children: [...stars, decline],
+        SizedBox(height: context.metrics.compact ? 0 : 4),
+        // The stars, not their touch area, line up with the text.
+        Transform.translate(
+          offset: const Offset(-10, 0),
+          child: StarRating(
+            value: given ?? 0,
+            labelOf: l10n.postPlayRatingStarTooltip,
+            onSelected: given != null
+                ? null
+                : (stars) => unawaited(
+                    ref.read(postPlayRatingProvider.notifier).submit(stars),
+                  ),
           ),
-        ],
+        ),
+      ],
+    );
+  }
+}
+
+String _thanks(AppLocalizations l10n, int points) => points > 0
+    ? l10n.postPlayRatingThanksPoints(points)
+    : l10n.postPlayRatingThanks;
+
+/// The same question in a window, on a phone: its end-of-piece screen has no
+/// room for the stars.
+Future<void> showPostPlayRating(BuildContext context) => showDialog<void>(
+  context: context,
+  builder: (_) => const RedesignTheme(child: _RatingWindow()),
+);
+
+class _RatingWindow extends ConsumerStatefulWidget {
+  const _RatingWindow();
+
+  @override
+  ConsumerState<_RatingWindow> createState() => _RatingWindowState();
+}
+
+class _RatingWindowState extends ConsumerState<_RatingWindow> {
+  int _stars = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final rating = ref.read(postPlayRatingProvider.notifier);
+    return Dialog(
+      key: const Key('post-play-rating-window'),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 440),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(22, 10, 8, 18),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l10n.postPlayRatingPrompt,
+                      style: context.type.title(TitleSize.s22),
+                    ),
+                  ),
+                  // Closing says nothing about the piece: it is asked again.
+                  IconButton(
+                    tooltip: MaterialLocalizations.of(
+                      context,
+                    ).closeButtonTooltip,
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close),
+                  ),
+                ],
+              ),
+              Text(
+                l10n.postPlayRatingHelp,
+                style: context.type.muted(TextSize.s15),
+              ),
+              const SizedBox(height: 12),
+              Transform.translate(
+                offset: const Offset(-8, 0),
+                child: StarRating(
+                  value: _stars,
+                  starSize: 38,
+                  labelOf: l10n.postPlayRatingStarTooltip,
+                  onSelected: (stars) => setState(() => _stars = stars),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Padding(
+                padding: const EdgeInsets.only(right: 14),
+                child: ButtonScale(
+                  size: ButtonSize.large,
+                  child: OverflowBar(
+                    alignment: MainAxisAlignment.end,
+                    overflowAlignment: OverflowBarAlignment.end,
+                    spacing: Gaps.md,
+                    overflowSpacing: Gaps.sm,
+                    children: [
+                      WideButton(
+                        width: 160,
+                        child: OutlinedButton(
+                          key: const Key('post-play-rating-skip'),
+                          onPressed: () {
+                            final id = ref
+                                .read(postPlayRatingProvider)
+                                .valueOrNull
+                                ?.catalogId;
+                            if (id != null) unawaited(rating.decline(id));
+                            Navigator.of(context).pop();
+                          },
+                          child: Text(l10n.postPlayRatingLater),
+                        ),
+                      ),
+                      FilledButton(
+                        onPressed: _stars == 0
+                            ? null
+                            : () {
+                                unawaited(rating.submit(_stars));
+                                Navigator.of(context).pop();
+                              },
+                        child: Text(l10n.postPlayRatingSend),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
 }
 
-/// Confirms the outcome of a post-play rating with a toast (change:
-/// add-post-play-rating-prompt).
-///
-/// A dedicated listener, mounted **at the app root**, because the player can be
-/// gone by the time the answer lands: rating and then leaving from the summary
-/// must still confirm the outcome.
-///
-/// It fires on the *resolved* outcome, never on the optimistic tap: the thanks
-/// waits for [RatedState.rated] — which only a successful submission produces —
-/// so the user is never told "thanks" for a rating that then failed.
+/// Says how the rating went where nothing else on screen can: a failure, and on
+/// a phone the thanks, its window being closed by then. Mounted once, near the
+/// root, so it outlives the player.
 class PostPlayRatingToastListener extends ConsumerWidget {
   const PostPlayRatingToastListener({super.key, required this.child});
 
@@ -150,14 +211,14 @@ class PostPlayRatingToastListener extends ConsumerWidget {
       // it null, and must not congratulate anyone.
       if (after == null || after.submittedStars == null) return;
       final l10n = AppLocalizations.of(context);
-      // The ROOT overlay: the summary is a dialog, which paints over a Scaffold's
-      // snackbar, and the confirmation has to outlive the player's route.
+      // The ROOT overlay: the confirmation has to outlive the player's route.
       final overlay = Overlay.of(context, rootOverlay: true);
       if (after.failed && !(before?.failed ?? false)) {
         showAppToast(overlay, l10n.postPlayRatingFailed);
       } else if (after.rated == RatedState.rated &&
-          before?.rated != RatedState.rated) {
-        showAppToast(overlay, l10n.postPlayRatingThanks);
+          before?.rated != RatedState.rated &&
+          context.isPhoneLayout) {
+        showAppToast(overlay, _thanks(l10n, after.pointsAwarded));
       }
     });
     return child;

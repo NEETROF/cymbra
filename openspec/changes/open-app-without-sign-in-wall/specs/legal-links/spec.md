@@ -12,7 +12,7 @@ open the resolved URLs in an external browser.
 - **THEN** a notice referencing the Terms of Service and the Privacy Policy is displayed, with each reference tappable
 
 #### Scenario: Consent notice on the contextual sign-in surface
-- **WHEN** the contextual sign-in surface is shown, from the welcome, the paywall or any account-gated action
+- **WHEN** the contextual sign-in surface is shown, from the welcome or any account-gated action
 - **THEN** a notice referencing the Terms of Service and the Privacy Policy is displayed, with each reference tappable
 
 #### Scenario: Tapping a reference opens the page

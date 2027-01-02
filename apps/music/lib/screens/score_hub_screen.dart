@@ -11,33 +11,52 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
+import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../components/buttons.dart';
+import '../components/chips.dart';
+import '../components/piece_card.dart';
+import '../components/piece_tile.dart';
+import '../components/round_button.dart';
+import '../components/search_field.dart';
+import '../components/segmented_tabs.dart';
+import '../components/piece_panel.dart';
 import '../l10n/gen/app_localizations.dart';
-import '../services/content_report_service.dart';
+import '../layout/device_class.dart';
 import '../state/catalog_search_notifier.dart';
+import '../state/catalogue_panel.dart';
 import '../state/contributed_scores.dart';
-import '../state/drums_access.dart';
+import '../state/practice_places.dart';
+import '../state/recent_pieces.dart';
 import '../state/score_catalog.dart';
 import '../state/session_notifier.dart';
-import '../state/session_state.dart';
-import '../theme/cymbra_theme.dart';
-import '../widgets/app_snackbar.dart';
+import '../theme/app_theme.dart';
+import '../theme/cymbra_metrics.dart';
+import '../theme/cymbra_type.dart';
+import '../theme/redesign_theme.dart';
 import '../widgets/catalog_access_widgets.dart';
-import '../widgets/report_content_sheet.dart';
-import '../widgets/library_listeners.dart';
-import '../widgets/score_card.dart';
+import '../widgets/catalogue_filters.dart';
+import '../widgets/catalogue_guest.dart';
+import '../widgets/catalogue_piece_panel.dart';
+import '../widgets/catalogue_states.dart';
 import '../widgets/collection_bar.dart';
-import '../widgets/score_propose_sheet.dart';
+import '../widgets/library_listeners.dart';
+import '../widgets/piece_facts.dart';
+import '../widgets/score_card.dart';
+import '../widgets/way_scores_of.dart';
+import 'open_area.dart';
 import 'open_score.dart';
 import 'score_upload_screen.dart';
 
-/// The Score Hub: a card grid over the public catalog with a search bar, a "mes
-/// partitions" source toggle, and musical-facet filters in an end-drawer. Add or
-/// remove catalog scores from the personal library. Signed-in only (the entry
-/// point on the library is gated), so it always has an authenticated identity.
+/// The catalogue: every score, or the player's own shelf, beside the piece
+/// chosen in the list (change: restyle-music-app).
+///
+/// Drawings: `Refonte-catalogue-*`, `Refonte-batterie-catalogue-*`,
+/// `Refonte-collection-*`, `Refonte-favoris-*`, `Refonte-etat-*`.
 class ScoreHubScreen extends ConsumerStatefulWidget {
   const ScoreHubScreen({super.key});
 
@@ -49,827 +68,666 @@ class _ScoreHubScreenState extends ConsumerState<ScoreHubScreen> {
   @override
   void initState() {
     super.initState();
-    // A moderator may have changed a contribution's proposal status in the back office;
-    // the app can't observe that locally, and `MyUploads` is kept alive by the home
-    // screen (so it never refetches on its own). Refresh "mes partitions" each time the
-    // hub opens so a stale `pending`/`accepted`/`rejected` tag can't linger (change:
-    // add-score-catalog-proposal). `refresh()` keeps the current cards visible while it
-    // re-fetches, so there is no loading flicker.
+    // A moderator may have answered a proposal since the list was read, and
+    // nothing says so to the app.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) ref.read(myUploadsProvider.notifier).refresh();
+      if (mounted) unawaited(ref.read(myUploadsProvider.notifier).refresh());
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final state = ref.watch(catalogSearchProvider);
-    final notifier = ref.read(catalogSearchProvider.notifier);
-    final filtersActive =
-        state.hasAdvancedFilters ||
-        state.level != null ||
-        state.author.isNotEmpty;
-
+    final member = ref.watch(canUseOnlineServicesProvider);
     return LibraryListeners(
-      child: Scaffold(
-        backgroundColor: CymbraColors.background,
-        endDrawer: _FiltersDrawer(
-          state: state,
-          notifier: notifier,
-          l10n: l10n,
-          // The instrument filter is offered only when the drum feature is
-          // visible to this caller (change: add-drums-access); otherwise the
-          // drawer is exactly as before. Defence in depth — the backend
-          // enforces the audience regardless.
-          showInstrumentFilter: ref.watch(drumsEnabledProvider),
-        ),
-        appBar: AppBar(
-          title: Text(l10n.scoreHubTitle),
-          backgroundColor: CymbraColors.surfaceContainerLowest,
-          actions: [
-            IconButton(
-              icon: const Icon(Icons.library_add_outlined),
-              tooltip: l10n.scoreHubContributeTooltip,
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const ScoreUploadScreen(),
-                ),
-              ),
-            ),
-            Builder(
-              builder: (ctx) => Padding(
-                padding: const EdgeInsets.only(right: 4),
-                child: IconButton.filledTonal(
-                  icon: Badge(
-                    isLabelVisible: filtersActive,
-                    smallSize: 8,
-                    child: const Icon(Icons.tune),
-                  ),
-                  tooltip: l10n.scoreHubAdvancedFilters,
-                  onPressed: () => Scaffold.of(ctx).openEndDrawer(),
-                ),
-              ),
-            ),
-          ],
-        ),
-        body: SafeArea(
-          top: false,
-          child: _Results(state: state, notifier: notifier, l10n: l10n),
-        ),
-      ),
-    );
-  }
-}
-
-class _SearchBar extends StatelessWidget {
-  const _SearchBar({
-    required this.state,
-    required this.notifier,
-    required this.l10n,
-  });
-
-  final CatalogSearchState state;
-  final CatalogSearch notifier;
-  final AppLocalizations l10n;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      // Compact header: it lives in a floating app bar that scrolls away, so it
-      // must stay slim (mobile screens are short). Tighter paddings + a denser
-      // search field than a full-page header.
-      padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          TextField(
-            onChanged: notifier.setQuery,
-            textInputAction: TextInputAction.search,
-            style: const TextStyle(color: CymbraColors.onSurface),
-            decoration: InputDecoration(
-              hintText: l10n.scoreHubSearchHint,
-              prefixIcon: const Icon(Icons.search, color: CymbraColors.outline),
-              filled: true,
-              fillColor: CymbraColors.surfaceContainer,
-              isDense: true,
-              contentPadding: const EdgeInsets.symmetric(vertical: 9),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(24),
-                borderSide: BorderSide.none,
+      child: RedesignTheme(
+        child: CollectionMessages(
+          child: Builder(
+            builder: (context) => Scaffold(
+              body: SafeArea(
+                bottom: false,
+                minimum: _margins(context, member: member),
+                child: member
+                    ? _Catalogue(onOpen: _open)
+                    : CatalogueGuest(
+                        onOpen: _open,
+                        leading: _BackButton.maybe(context),
+                      ),
               ),
             ),
           ),
-          const SizedBox(height: 6),
-          Row(
-            children: [
-              // "Mes partitions": a quick-filter — checked shows only the user's
-              // uploads; unchecked mixes them into the catalog results.
-              FilterChip(
-                avatar: Icon(
-                  Icons.person,
-                  size: 18,
-                  color: state.myScoresOnly
-                      ? CymbraColors.primaryContainer
-                      : CymbraColors.onSurfaceVariant,
-                ),
-                label: Text(l10n.scoreHubMyScores),
-                selected: state.myScoresOnly,
-                showCheckmark: false,
-                onSelected: notifier.setMyScoresOnly,
-              ),
-              const Spacer(),
-              if (!state.loading)
-                Text(
-                  l10n.scoreHubResultsCount(state.displayCount),
-                  style: const TextStyle(
-                    color: CymbraColors.onSurfaceVariant,
-                    fontSize: 13,
-                  ),
-                ),
-            ],
-          ),
-          // The private library's collection filter (change:
-          // add-private-score-catalog) — only meaningful on one's own uploads.
-          if (state.myScoresOnly) ...[
-            const SizedBox(height: 6),
-            const CollectionBar(),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _Results extends ConsumerWidget {
-  const _Results({
-    required this.state,
-    required this.notifier,
-    required this.l10n,
-  });
-
-  final CatalogSearchState state;
-  final CatalogSearch notifier;
-  final AppLocalizations l10n;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return RefreshIndicator(
-      // Pull-to-refresh re-fetches the caller's uploads so a proposal status a
-      // moderator changed in the back office is picked up immediately (change:
-      // add-score-catalog-proposal).
-      onRefresh: () => ref.read(myUploadsProvider.notifier).refresh(),
-      child: NotificationListener<ScrollNotification>(
-        onNotification: (n) {
-          if (n.metrics.pixels >= n.metrics.maxScrollExtent - 320) {
-            notifier.loadMore();
-          }
-          return false;
-        },
-        child: CustomScrollView(
-          // Always scrollable so pull-to-refresh works even when the grid is short.
-          physics: const AlwaysScrollableScrollPhysics(),
-          slivers: [
-            // The search + "mes partitions" chip live in a FLOATING app bar: it
-            // shows on entry, scrolls away as the grid scrolls, and snaps back on
-            // any upward flick — so short mobile screens aren't half-eaten by it.
-            SliverAppBar(
-              floating: true,
-              snap: true,
-              automaticallyImplyLeading: false,
-              // The Scaffold owns an endDrawer, and an AppBar with no actions
-              // auto-inserts a second end-drawer (≡) button. Filters are already
-              // reachable via the tune button in the main AppBar, so pass an
-              // explicit (non-empty) actions list to suppress the duplicate.
-              actions: const [SizedBox.shrink()],
-              backgroundColor: CymbraColors.background,
-              surfaceTintColor: Colors.transparent,
-              elevation: 0,
-              scrolledUnderElevation: 0,
-              titleSpacing: 0,
-              toolbarHeight: 112,
-              title: _SearchBar(state: state, notifier: notifier, l10n: l10n),
-            ),
-            // Daily free-open quota (change: add-score-daily-access-rewards):
-            // renders nothing when the gate is off for this caller.
-            const SliverToBoxAdapter(child: CatalogAccessChip()),
-            ..._resultSlivers(),
-          ],
         ),
       ),
     );
   }
 
-  /// The results area below the floating header: a spinner, the empty state, or
-  /// the card grid (+ a load-more spinner).
-  List<Widget> _resultSlivers() {
-    if (state.loading) {
-      return const [
-        SliverFillRemaining(
-          hasScrollBody: false,
-          child: Center(child: CircularProgressIndicator()),
-        ),
-      ];
+  /// For a [member], the frame of a selected card reaches into the margins, and
+  /// on a phone so does the place around the round button.
+  static EdgeInsets _margins(BuildContext context, {required bool member}) {
+    if (context.metrics.compact) {
+      return EdgeInsets.fromLTRB(16, member ? 12 : 14, 16, 0);
     }
-    if (state.isEmptyResult) {
-      return [
-        SliverFillRemaining(
-          hasScrollBody: false,
-          child: Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.library_music_outlined,
-                    size: 48,
-                    color: CymbraColors.outline,
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    state.isMyUploads
-                        ? l10n.scoreHubMyScoresEmpty
-                        : l10n.scoreHubNoResults,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: CymbraColors.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ];
-    }
-    return [
-      SliverPadding(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-        sliver: SliverGrid.builder(
-          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-            maxCrossAxisExtent: 320,
-            mainAxisSpacing: 16,
-            crossAxisSpacing: 16,
-            childAspectRatio: 0.78,
-          ),
-          itemCount: state.entries.length,
-          itemBuilder: (context, i) {
-            final entry = state.entries[i];
-            // Per entry: a catalog result is savable (add/remove heart); the
-            // user's own upload instead offers a favorite toggle + delete.
-            final isUpload = entry.contributedId != null;
-            return _HubCard(
-              entry: entry,
-              saved: state.isSaved(entry),
-              onToggleSave: isUpload ? null : () => notifier.toggleSave(entry),
-              deletable: isUpload,
-            );
-          },
-        ),
-      ),
-      if (state.loadingMore)
-        const SliverToBoxAdapter(
-          child: Padding(
-            padding: EdgeInsets.only(bottom: 12),
-            child: Center(child: CircularProgressIndicator()),
-          ),
-        ),
-    ];
+    final frame = member ? PieceCard.frame : 0.0;
+    return isDesktopOrWebPlatform
+        ? EdgeInsets.fromLTRB(32 - frame, 28, 32 - frame, 0)
+        : EdgeInsets.fromLTRB(28 - frame, 52, 24 - frame, 0);
   }
-}
 
-class _HubCard extends ConsumerWidget {
-  const _HubCard({
-    required this.entry,
-    required this.saved,
-    this.onToggleSave,
-    this.deletable = false,
-  });
-
-  final CatalogEntry entry;
-  final bool saved;
-  final VoidCallback? onToggleSave;
-
-  /// True for the user's own uploads ("mes partitions"): the card offers a
-  /// delete action instead of the save toggle.
-  final bool deletable;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final status = entry.proposalStatus;
-    return ScoreCard(
-      entry: entry,
-      onTap: () => openScore(context, ref, entry),
-      action: _action(context, ref, l10n),
-      // The proposal status pill sits at the bottom-left of the cover (its own slot),
-      // so a long label like "En attente de vérification" never overlaps the difficulty
-      // badge or the action buttons (change: add-score-catalog-proposal).
-      statusTag: deletable && status != null
-          ? ScoreProposalTag(status: status)
+  void _open(CatalogEntry entry) => unawaited(
+    openScore(
+      context,
+      ref,
+      entry,
+      onBrowse: ref.read(canUseOnlineServicesProvider)
+          ? ({required mine}) =>
+                ref.read(catalogSearchProvider.notifier).setMyScoresOnly(mine)
           : null,
-    );
-  }
+    ),
+  );
+}
 
-  /// The card's corner action: for the user's own uploads a favorite toggle +
-  /// delete; for catalog results a save toggle (or nothing when not saveable).
-  Widget? _action(BuildContext context, WidgetRef ref, AppLocalizations l10n) {
-    if (deletable) {
-      final status = entry.proposalStatus;
-      return Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // Public-catalog proposal (change: add-score-catalog-proposal): the status pill
-          // is rendered by ScoreCard (bottom-left); here only the opt-in propose action
-          // (shown when not yet proposed, or to re-propose a rejected score).
-          // A personal-use import is never proposable (change:
-          // add-private-score-catalog), so the affordance is absent entirely — the
-          // server refuses it too, on the stored basis.
-          if (!entry.isPrivateUse && (status == null || status == 'rejected'))
-            _overlayButton(
-              icon: Icons.public,
-              color: CymbraColors.onSurface,
-              tooltip: l10n.scoreProposeAction,
-              onPressed: () => _propose(context, ref),
-            ),
-          // Put this upload in one of the caller's collections (change:
-          // add-private-score-catalog).
-          _overlayButton(
-            icon: Icons.playlist_add,
-            color: CymbraColors.onSurface,
-            tooltip: l10n.collectionsAddTo,
-            onPressed: () => showAddToCollection(context, entry.contributedId!),
-          ),
-          _overlayButton(
-            icon: entry.favorite ? Icons.favorite : Icons.favorite_border,
-            color: entry.favorite ? CymbraColors.error : CymbraColors.onSurface,
-            tooltip: l10n.scoreHubRemoveFromLibrary,
-            onPressed: () => _toggleFavorite(ref),
-          ),
-          _overlayButton(
-            icon: Icons.delete_outline,
-            color: CymbraColors.onSurface,
-            tooltip: 'Supprimer',
-            onPressed: () => _confirmDelete(context, ref),
-          ),
-        ],
+/// Goes back when the catalogue was opened over another screen; an area of the
+/// menu has nothing to go back to.
+class _BackButton extends StatelessWidget {
+  const _BackButton();
+
+  static Widget? maybe(BuildContext context) =>
+      ModalRoute.of(context)?.impliesAppBarDismissal ?? false
+      ? const _BackButton()
+      : null;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    icon: const Icon(Icons.arrow_back),
+    tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+    onPressed: () => unawaited(Navigator.of(context).maybePop()),
+  );
+}
+
+void _addScore(BuildContext context) =>
+    unawaited(pushFullScreen(context, const ScoreUploadScreen()));
+
+class _Catalogue extends ConsumerWidget {
+  const _Catalogue({required this.onOpen});
+
+  final ValueChanged<CatalogEntry> onOpen;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final compact = context.metrics.compact;
+    final page = ref.watch(cataloguePanelProvider);
+    if (compact && page != CataloguePanelPage.details) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 2, bottom: 14),
+        child: _FilterPage(page),
       );
     }
-    // A public-catalog result: report + the save toggle. The report action is
-    // offered on every backend-served entry (change: add-content-reporting) —
-    // Play's UGC policy wants it reachable wherever contributed content shows.
-    // Bundled scores carry no `catalogId` and are ours, so nothing to report.
-    final reportId = entry.catalogId;
-    if (reportId == null && onToggleSave == null) return null;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (reportId != null)
-          IconButton(
-            key: const Key('hub-report'),
-            icon: const Icon(
-              Icons.flag_outlined,
-              color: CymbraColors.onSurface,
-            ),
-            tooltip: l10n.reportAction,
-            onPressed: () => _report(context, ref, reportId, l10n),
-          ),
-        if (onToggleSave != null)
-          IconButton(
-            icon: Icon(
-              saved ? Icons.favorite : Icons.favorite_border,
-              color: saved ? CymbraColors.error : CymbraColors.onSurface,
-            ),
-            tooltip: saved
-                ? l10n.scoreHubRemoveFromLibrary
-                : l10n.scoreHubAddToLibrary,
-            onPressed: onToggleSave,
-          ),
+        if (compact)
+          const _PhoneBar()
+        else if (context.isUpright)
+          const _UprightBar()
+        else
+          const _LargeBar(),
+        // Says how many free openings are left, while they are counted.
+        const CatalogAccessChip(),
+        SizedBox(height: compact ? 14 : (context.isUpright ? 18 : 22)),
+        Expanded(child: _Content(onOpen: onOpen)),
       ],
     );
   }
-
-  /// Open the report sheet, or tell a signed-out visitor to sign in first — the
-  /// RPC is bearer-authenticated, so opening the sheet would only end in a
-  /// failure they cannot act on.
-  void _report(
-    BuildContext context,
-    WidgetRef ref,
-    String catalogId,
-    AppLocalizations l10n,
-  ) {
-    final signedIn = ref.read(sessionNotifierProvider) is SessionAuthenticated;
-    if (!signedIn) {
-      showAppToast(
-        Overlay.of(context, rootOverlay: true),
-        l10n.reportSignInRequired,
-      );
-      return;
-    }
-    showReportContentSheet(
-      context,
-      target: ReportTarget.catalogScore,
-      targetId: catalogId,
-    );
-  }
-
-  Widget _overlayButton({
-    required IconData icon,
-    required Color color,
-    required String tooltip,
-    required VoidCallback onPressed,
-  }) => IconButton(
-    visualDensity: VisualDensity.compact,
-    icon: Icon(icon, color: color),
-    tooltip: tooltip,
-    style: IconButton.styleFrom(
-      backgroundColor: Colors.black.withValues(alpha: 0.28),
-    ),
-    onPressed: onPressed,
-  );
-
-  /// Favorite / un-favorite one of the caller's uploads from the hub (updates
-  /// the home favorites too). Never deletes the upload. Delegates to the notifier
-  /// (which reloads itself); the catalog list already reacts to that change, so no
-  /// manual invalidate/refresh here.
-  void _toggleFavorite(WidgetRef ref) {
-    final id = entry.contributedId;
-    if (id == null) return;
-    ref
-        .read(myUploadsProvider.notifier)
-        .toggleFavorite(id, favorite: !entry.favorite);
-  }
-
-  /// Delete one of the caller's own uploads (destructive) with a confirm dialog,
-  /// then refresh the hub list. Removes it everywhere — home + hub.
-  Future<void> _confirmDelete(BuildContext context, WidgetRef ref) async {
-    final id = entry.contributedId;
-    if (id == null) return;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Supprimer cette partition ?'),
-        content: Text(
-          '« ${entry.displayTitle(AppLocalizations.of(dialogContext))} » sera définitivement supprimée.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Annuler'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Supprimer'),
-          ),
-        ],
-      ),
-    );
-    if (ok != true) return;
-    // Fire the notifier action; failures surface via the listener widget, and the
-    // catalog list reacts to the uploads change on its own.
-    ref.read(myUploadsProvider.notifier).delete(id);
-  }
-
-  /// Propose (or re-propose, when rejected) one of the caller's uploads to the public
-  /// catalog (change: add-score-catalog-proposal). Opens the licence + attestation
-  /// sheet; for a rejected score it shows the reason and requires a justification.
-  /// Fires the notifier action and reacts to state (no awaited-return branching).
-  Future<void> _propose(BuildContext context, WidgetRef ref) async {
-    final id = entry.contributedId;
-    if (id == null) return;
-    final rejected = entry.proposalStatus == 'rejected';
-    final r = await showScoreProposeDialog(
-      context,
-      rejected: rejected,
-      rejectionReason: entry.proposalRejectionReason,
-    );
-    if (r == null) return;
-    // Fire and react: the outcome (submitted / already in the catalog / refused)
-    // is surfaced by the library listener, so no message is announced here before
-    // the server has answered.
-    ref
-        .read(myUploadsProvider.notifier)
-        .proposeToPublicCatalog(
-          id,
-          license: r.license,
-          attestation: true,
-          attribution: r.attribution,
-          resubmissionNote: r.justification,
-        );
-  }
 }
 
-// --- advanced filters drawer -----------------------------------------------
+class _FilterPage extends StatelessWidget {
+  const _FilterPage(this.page);
 
-class _FiltersDrawer extends StatefulWidget {
-  const _FiltersDrawer({
-    required this.state,
-    required this.notifier,
-    required this.l10n,
-    this.showInstrumentFilter = false,
-  });
-
-  final CatalogSearchState state;
-  final CatalogSearch notifier;
-  final AppLocalizations l10n;
-
-  /// Whether to offer the instrument filter — true only for the drum audience
-  /// (change: add-drums-access); false keeps the drawer exactly as before.
-  final bool showInstrumentFilter;
+  final CataloguePanelPage page;
 
   @override
-  State<_FiltersDrawer> createState() => _FiltersDrawerState();
+  Widget build(BuildContext context) => page == CataloguePanelPage.composer
+      ? const CatalogueComposers()
+      : const CatalogueFilters();
 }
 
-class _FiltersDrawerState extends State<_FiltersDrawer> {
-  late final TextEditingController _author = TextEditingController(
-    text: widget.state.author,
-  );
-
-  @override
-  void dispose() {
-    _author.dispose();
-    super.dispose();
-  }
+/// Title, search and import on a line; what is shown on the next one.
+class _LargeBar extends StatelessWidget {
+  const _LargeBar();
 
   @override
   Widget build(BuildContext context) {
-    final l10n = widget.l10n;
-    final state = widget.state;
-    final notifier = widget.notifier;
-    return Drawer(
-      backgroundColor: CymbraColors.surfaceContainerLow,
-      child: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 8, 8),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      l10n.scoreHubAdvancedFilters,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: CymbraColors.primary,
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.close),
-                    onPressed: () => Navigator.of(context).maybePop(),
-                  ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                children: [
-                  TextField(
-                    controller: _author,
-                    onChanged: notifier.setAuthor,
-                    style: const TextStyle(color: CymbraColors.onSurface),
-                    decoration: InputDecoration(
-                      labelText: l10n.scoreHubComposerFilter,
-                      prefixIcon: const Icon(Icons.person_outline),
-                      isDense: true,
-                    ),
-                  ),
-                  // Instrument filter (change: add-drums-access), offered only
-                  // to the drum audience; the drum option filters to percussion
-                  // scores, which the backend serves only to that audience.
-                  if (widget.showInstrumentFilter)
-                    _Section(
-                      icon: Icons.music_note,
-                      label: l10n.scoreHubInstrument,
-                      children: [
-                        _choice(
-                          l10n.scoreHubAny,
-                          state.instrument == null,
-                          () => notifier.setInstrument(null),
-                        ),
-                        _choice(
-                          l10n.instrumentKeyboard,
-                          state.instrument == ScoreInstrument.keyboard,
-                          () =>
-                              notifier.setInstrument(ScoreInstrument.keyboard),
-                        ),
-                        _choice(
-                          l10n.instrumentDrums,
-                          state.instrument == ScoreInstrument.percussion,
-                          () => notifier.setInstrument(
-                            ScoreInstrument.percussion,
-                          ),
-                        ),
-                      ],
-                    ),
-                  _Section(
-                    icon: Icons.bar_chart,
-                    label: l10n.scoreHubDifficulty,
-                    children: [
-                      _choice(
-                        l10n.scoreHubAny,
-                        state.level == null,
-                        () => notifier.setLevel(null),
-                      ),
-                      for (final lvl in PracticeLevel.values)
-                        _choice(
-                          lvl.localizedLabel(l10n),
-                          state.level == lvl,
-                          () => notifier.setLevel(lvl),
-                        ),
-                    ],
-                  ),
-                  _Section(
-                    icon: Icons.speed,
-                    label: l10n.scoreHubFastestNote,
-                    children: [
-                      _choice(
-                        l10n.scoreHubAny,
-                        state.maxNoteValue == null,
-                        () => notifier.setMaxNoteValue(null),
-                      ),
-                      _choice(
-                        l10n.scoreHubNoteQuarter,
-                        state.maxNoteValue == 4,
-                        () => notifier.setMaxNoteValue(4),
-                      ),
-                      _choice(
-                        l10n.scoreHubNoteEighth,
-                        state.maxNoteValue == 8,
-                        () => notifier.setMaxNoteValue(8),
-                      ),
-                      _choice(
-                        l10n.scoreHubNoteSixteenth,
-                        state.maxNoteValue == 16,
-                        () => notifier.setMaxNoteValue(16),
-                      ),
-                    ],
-                  ),
-                  _Section(
-                    icon: Icons.straighten,
-                    label: l10n.scoreHubHandSpan,
-                    children: [
-                      _choice(
-                        l10n.scoreHubAny,
-                        state.maxAmbitusSemitones == null,
-                        () => notifier.setMaxAmbitusSemitones(null),
-                      ),
-                      _choice(
-                        l10n.scoreHubSpanOneOctave,
-                        state.maxAmbitusSemitones == 12,
-                        () => notifier.setMaxAmbitusSemitones(12),
-                      ),
-                      _choice(
-                        l10n.scoreHubSpanTwoOctaves,
-                        state.maxAmbitusSemitones == 24,
-                        () => notifier.setMaxAmbitusSemitones(24),
-                      ),
-                    ],
-                  ),
-                  _Section(
-                    icon: Icons.timer_outlined,
-                    label: l10n.scoreHubTempo,
-                    children: [
-                      _choice(
-                        l10n.scoreHubAny,
-                        state.minBpm == null && state.maxBpm == null,
-                        () => notifier.setTempoBand(null, null),
-                      ),
-                      _choice(
-                        l10n.scoreHubTempoSlow,
-                        state.maxBpm == 75,
-                        () => notifier.setTempoBand(null, 75),
-                      ),
-                      _choice(
-                        l10n.scoreHubTempoModerate,
-                        state.minBpm == 76 && state.maxBpm == 120,
-                        () => notifier.setTempoBand(76, 120),
-                      ),
-                      _choice(
-                        l10n.scoreHubTempoFast,
-                        state.minBpm == 121,
-                        () => notifier.setTempoBand(121, null),
-                      ),
-                    ],
-                  ),
-                  _Section(
-                    icon: Icons.piano,
-                    label: l10n.scoreHubRhythmTexture,
-                    children: [
-                      _filter(
-                        l10n.scoreHubChords,
-                        state.hasChords == true,
-                        notifier.toggleChords,
-                      ),
-                      _filter(
-                        l10n.scoreHubTuplets,
-                        state.hasTuplets == true,
-                        notifier.toggleTuplets,
-                      ),
-                      _filter(
-                        l10n.scoreHubDotted,
-                        state.hasDotted == true,
-                        notifier.toggleDotted,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                ],
-              ),
-            ),
-            const Divider(height: 1),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                children: [
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      onPressed: () => Navigator.of(context).maybePop(),
-                      child: Text(l10n.scoreHubApplyFilters),
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: () {
-                      _author.clear();
-                      notifier.setAuthor('');
-                      notifier.setLevel(null);
-                      notifier.clearAdvancedFilters();
-                    },
-                    child: Text(l10n.scoreHubResetAll),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // `showCheckmark: false` so selecting a chip doesn't add a tick that changes
-  // its width and reflows the row; the fill colour already marks the selection.
-  Widget _choice(String label, bool selected, VoidCallback onTap) => ChoiceChip(
-    label: Text(label),
-    selected: selected,
-    showCheckmark: false,
-    onSelected: (_) => onTap(),
-  );
-
-  Widget _filter(String label, bool selected, ValueChanged<bool> onSelected) =>
-      FilterChip(
-        label: Text(label),
-        selected: selected,
-        showCheckmark: false,
-        onSelected: onSelected,
-      );
-}
-
-class _Section extends StatelessWidget {
-  const _Section({
-    required this.icon,
-    required this.label,
-    required this.children,
-  });
-
-  final IconData icon;
-  final String label;
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Padding(
-      padding: const EdgeInsets.only(top: 20),
+      // The cards of the list keep a frame around them; the bars do not.
+      padding: const EdgeInsets.symmetric(horizontal: PieceCard.frame),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              Icon(icon, size: 18, color: CymbraColors.secondary),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  label.toUpperCase(),
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: CymbraColors.onSurface,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0.6,
-                  ),
-                ),
+              ?_BackButton.maybe(context),
+              Text(
+                l10n.catalogueTitle,
+                style: context.type.title(TitleSize.s42).copyWith(height: 1.2),
               ),
+              const SizedBox(width: 48),
+              Expanded(child: _Search(hint: l10n.scoreHubSearchHint)),
+              const SizedBox(width: Gaps.lg),
+              const _AddButton(),
             ],
           ),
-          const SizedBox(height: 10),
-          Wrap(spacing: 8, runSpacing: 8, children: children),
+          const SizedBox(height: 22),
+          Row(
+            spacing: 10,
+            children: [
+              const _Places(),
+              const Expanded(child: _Pills()),
+              const _Count(),
+            ],
+          ),
         ],
       ),
     );
+  }
+}
+
+/// The same on three lines, for a small tablet held upright: one button opens
+/// all the filters.
+///
+/// Drawings: `Refonte-partitions-debout-*`.
+class _UprightBar extends ConsumerWidget {
+  const _UprightBar();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final filters = ref.watch(catalogSearchProvider.select(_Pills.shownIn));
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: PieceCard.frame),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              ?_BackButton.maybe(context),
+              Expanded(
+                child: Text(
+                  l10n.catalogueTitle,
+                  style: context.type
+                      .title(TitleSize.s42)
+                      .copyWith(height: 1.2),
+                ),
+              ),
+              const _AddButton(),
+            ],
+          ),
+          const SizedBox(height: Gaps.lg),
+          Row(
+            spacing: 10,
+            children: [
+              Expanded(child: _Search(hint: l10n.scoreHubSearchHint)),
+              if (filters) const CatalogueFiltersButton(),
+            ],
+          ),
+          const SizedBox(height: 14),
+          // Written smaller rather than cut, in the longer languages.
+          const Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            spacing: Gaps.md,
+            children: [
+              Flexible(
+                child: FittedBox(fit: BoxFit.scaleDown, child: _Places()),
+              ),
+              _Count(),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AddButton extends StatelessWidget {
+  const _AddButton();
+
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: const BoxConstraints(minWidth: 210, minHeight: 52),
+    child: ButtonScale(
+      size: ButtonSize.small,
+      side: 16,
+      child: ElevatedButton.icon(
+        key: const Key('hub-add'),
+        onPressed: () => _addScore(context),
+        icon: const Icon(Icons.add, size: 20),
+        label: Text(AppLocalizations.of(context).catalogueAddScore),
+      ),
+    ),
+  );
+}
+
+/// The catalogue, the favourites, or the player's own scores.
+class _Places extends ConsumerWidget {
+  const _Places();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    return SegmentedTabs<CatalogPlace>(
+      key: const Key('hub-tabs'),
+      values: CatalogPlace.values,
+      selected: ref.watch(catalogSearchProvider.select((s) => s.place)),
+      labelOf: (place) => _placeName(l10n, place),
+      onSelected: (place) => _goTo(ref, place),
+    );
+  }
+}
+
+/// How many scores are found, once it is known.
+class _Count extends ConsumerWidget {
+  const _Count();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(catalogSearchProvider);
+    if (state.loading || state.problem != null || state.isEmptyResult) {
+      return const SizedBox.shrink();
+    }
+    return Text(
+      AppLocalizations.of(context).scoreHubResultsCount(state.displayCount),
+      style: context.type.muted(TextSize.s15),
+    );
+  }
+}
+
+/// The same on one line, for a phone.
+class _PhoneBar extends ConsumerWidget {
+  const _PhoneBar();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final state = ref.watch(catalogSearchProvider);
+    return LayoutBuilder(
+      builder: (context, constraints) => Row(
+        spacing: Gaps.sm,
+        children: [
+          ?_BackButton.maybe(context),
+          Expanded(child: _Search(hint: l10n.catalogueSearchShort)),
+          ConstrainedBox(
+            // What is typed keeps some room; the places scroll before that.
+            constraints: BoxConstraints(
+              maxWidth: math.max(0, constraints.maxWidth - _searchRoom),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: Gaps.sm,
+              children: [
+                Flexible(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      spacing: Gaps.sm,
+                      children: [
+                        for (final place in CatalogPlace.values)
+                          if (place == state.place &&
+                              state.collectionId != null)
+                            const CollectionPill()
+                          else
+                            FilterPill(
+                              key: Key('hub-place-${place.name}'),
+                              label: _placeName(l10n, place),
+                              selected: place == state.place,
+                              onPressed: () => _goTo(ref, place),
+                            ),
+                      ],
+                    ),
+                  ),
+                ),
+                if (_Pills.shownIn(state)) const CatalogueFiltersButton(),
+                RoundButton(
+                  key: const Key('hub-add'),
+                  icon: Icons.add,
+                  label: l10n.catalogueAddScore,
+                  onPressed: () => _addScore(context),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  static const double _searchRoom = 170;
+}
+
+String _placeName(AppLocalizations l10n, CatalogPlace place) => switch (place) {
+  CatalogPlace.catalogue => l10n.catalogueTitle,
+  CatalogPlace.favorites => l10n.catalogueFavorites,
+  CatalogPlace.mine => l10n.scoreHubMyScores,
+};
+
+void _goTo(WidgetRef ref, CatalogPlace place) {
+  ref.read(cataloguePanelProvider.notifier).show(CataloguePanelPage.details);
+  ref.read(catalogSearchProvider.notifier).goTo(place);
+}
+
+class _Search extends ConsumerWidget {
+  const _Search({required this.hint});
+
+  final String hint;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => SearchField(
+    key: const Key('hub-search'),
+    hint: hint,
+    clearLabel: AppLocalizations.of(context).helpSearchClear,
+    query: ref.watch(catalogSearchProvider.select((s) => s.query)),
+    onChanged: ref.read(catalogSearchProvider.notifier).setQuery,
+  );
+}
+
+/// The filters, on a line that scrolls.
+class _Pills extends ConsumerWidget {
+  const _Pills();
+
+  /// Nothing to filter while the catalogue cannot be read or the shelf is empty.
+  static bool shownIn(CatalogSearchState state) =>
+      state.problem == null &&
+      !(state.myScoresOnly &&
+          state.isEmptyResult &&
+          !state.favoritesOnly &&
+          state.collectionId == null &&
+          state.query.isEmpty &&
+          state.criteria.forShelf.first == null &&
+          !state.otherInstrumentOnly);
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(catalogSearchProvider.select(shownIn))) {
+      return const SizedBox.shrink();
+    }
+    return const CatalogueFilterPills();
+  }
+}
+
+/// Under the bars: the list and its panel, or why there is none.
+class _Content extends ConsumerWidget {
+  const _Content({required this.onOpen});
+
+  final ValueChanged<CatalogEntry> onOpen;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final compact = context.metrics.compact;
+    final state = ref.watch(catalogSearchProvider);
+    final page = ref.watch(cataloguePanelProvider);
+    final bottom = context.byFormat<double>(phone: 14, tablet: 32, desktop: 28);
+    Widget framed(Widget child) => Padding(
+      padding: EdgeInsets.fromLTRB(
+        compact ? 0 : PieceCard.frame,
+        compact ? 0 : PieceCard.frame,
+        compact ? 0 : PieceCard.frame,
+        bottom,
+      ),
+      child: child,
+    );
+    if (state.problem case final problem?) {
+      return Padding(
+        padding: compact
+            ? EdgeInsets.zero
+            : const EdgeInsets.fromLTRB(
+                PieceCard.frame,
+                PieceCard.frame,
+                PieceCard.frame,
+                0,
+              ),
+        child: CatalogueUnreachable(problem: problem, onOpen: onOpen),
+      );
+    }
+    // The filters stay open while they change what is found.
+    final filtering = page != CataloguePanelPage.details;
+    if (state.isEmptyResult && !filtering) {
+      return framed(
+        state.myScoresOnly
+            ? CatalogueEmptyShelf(onAdd: () => _addScore(context))
+            : CatalogueNoResult(onOpen: onOpen),
+      );
+    }
+    final selected = state.selected;
+    final panel = switch (selected) {
+      _ when filtering => _FilterPage(page),
+      _ when state.loading => const PieceGhost(panel: true),
+      final entry? => CataloguePiecePanel(
+        key: ValueKey(entry.id),
+        entry: entry,
+        onPlay: () => onOpen(entry),
+      ),
+      null => const SizedBox.shrink(),
+    };
+    final upright = context.isUpright;
+    if (upright && filtering) {
+      return Padding(
+        padding: EdgeInsets.fromLTRB(
+          PieceCard.frame,
+          2,
+          PieceCard.frame,
+          bottom,
+        ),
+        child: panel,
+      );
+    }
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        if (upright) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: _Pieces(onOpen: onOpen)),
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  PieceCard.frame,
+                  Gaps.lg,
+                  PieceCard.frame,
+                  bottom,
+                ),
+                child: state.loading
+                    ? SizedBox(height: 322, child: panel)
+                    : ConstrainedBox(
+                        // Some of the list always stays above it.
+                        constraints: BoxConstraints(
+                          maxHeight: constraints.maxHeight * .6,
+                        ),
+                        child: panel,
+                      ),
+              ),
+            ],
+          );
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: compact ? 14 : 16,
+          children: [
+            Expanded(child: _Pieces(onOpen: onOpen)),
+            Padding(
+              padding: EdgeInsets.only(
+                top: compact ? 0 : 8,
+                right: compact ? 0 : PieceCard.frame,
+                bottom: bottom,
+              ),
+              child: SizedBox(
+                width: compact
+                    ? (width * .48).clamp(0, 352)
+                    : math.min(width * .47, 372),
+                child: panel,
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// The list itself, a page after the other.
+class _Pieces extends ConsumerWidget {
+  const _Pieces({required this.onOpen});
+
+  final ValueChanged<CatalogEntry> onOpen;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final compact = context.metrics.compact;
+    final state = ref.watch(catalogSearchProvider);
+    final search = ref.read(catalogSearchProvider.notifier);
+    final entries = state.entries;
+    // Only this list ends its cards with the scores.
+    final played =
+        !state.favoritesOnly &&
+            state.collectionId == null &&
+            !state.myScoresOnly
+        ? ref.watch(playedByIdProvider)
+        : const <String, PlayedPiece>{};
+    // The panel of the filters is about the whole list.
+    final page = ref.watch(cataloguePanelProvider);
+    final selected = page == CataloguePanelPage.details
+        ? state.selected?.id
+        : null;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns = compact
+            ? 1
+            : (constraints.maxWidth / 230).floor().clamp(1, 6);
+        final low = isDesktopOrWebPlatform || context.isUpright;
+        final grid = SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: columns,
+          crossAxisSpacing: 2,
+          mainAxisSpacing: compact ? 8 : (low ? 4 : 10),
+          mainAxisExtent: PieceCard.heightOf(context, paper: low ? 130 : 146),
+        );
+        final padding = EdgeInsets.only(bottom: compact ? 14 : 24);
+        if (state.loading) {
+          return Semantics(
+            label: l10n.catalogueLoading,
+            liveRegion: true,
+            child: GridView.builder(
+              physics: const NeverScrollableScrollPhysics(),
+              padding: padding,
+              gridDelegate: grid,
+              itemCount: columns * (compact ? 6 : 3),
+              itemBuilder: (_, _) => const PieceGhost(),
+            ),
+          );
+        }
+        return RefreshIndicator(
+          onRefresh: () => ref.read(myUploadsProvider.notifier).refresh(),
+          child: NotificationListener<Notification>(
+            onNotification: (notification) {
+              switch (notification) {
+                case ScrollNotification(:final metrics)
+                    when metrics.extentAfter < 320:
+                  unawaited(search.loadMore());
+                // On a large window the first page may leave nothing to scroll.
+                case ScrollMetricsNotification(:final metrics)
+                    when metrics.extentAfter < 320:
+                  unawaited(search.fillScreen());
+              }
+              return false;
+            },
+            child: GridView.builder(
+              // A short list is pulled to refresh as well.
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: padding,
+              gridDelegate: grid,
+              itemCount: entries.length + (state.loadingMore ? columns : 0),
+              itemBuilder: (_, i) => i < entries.length
+                  ? EntryCard(
+                      key: ValueKey(entries[i].id),
+                      entry: entries[i],
+                      selected: entries[i].id == selected,
+                      showTempo:
+                          !state.myScoresOnly &&
+                          !entries[i].isContributed &&
+                          listedScore(played[entries[i].id]) == null,
+                      // No room for its word beside "in part".
+                      barsOnly:
+                          compact &&
+                          listedScore(played[entries[i].id])?.way ==
+                              PlayedWay.partOfKit,
+                      onPressed: () {
+                        search.select(entries[i]);
+                        ref
+                            .read(cataloguePanelProvider.notifier)
+                            .show(CataloguePanelPage.details);
+                      },
+                      trailing: _Mark(entry: entries[i]),
+                    )
+                  : const PieceGhost(),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// What the end of a card says of its piece, for the part of the list shown.
+class _Mark extends ConsumerWidget {
+  const _Mark({required this.entry});
+
+  final CatalogEntry entry;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final (favorites, collectionId, mine) = ref.watch(
+      catalogSearchProvider.select(
+        (s) => (s.favoritesOnly, s.collectionId, s.myScoresOnly),
+      ),
+    );
+    if (favorites) {
+      return PieceMark(
+        icon: Icons.favorite,
+        label: l10n.catalogueFavorite,
+        tone: PieceMarkTone.accent,
+      );
+    }
+    // Its name is already in the bar.
+    if (collectionId != null) return const SizedBox.shrink();
+    if (entry.isContributed) {
+      final state = ownState(l10n, entry);
+      return PieceMark(icon: state.icon, label: state.label, tone: state.tone);
+    }
+    if (mine) {
+      return PieceMark(icon: Icons.check_circle, label: l10n.catalogueAccepted);
+    }
+    final piece = ref.watch(
+      playedByIdProvider.select((played) => played[entry.id]),
+    );
+    if (listedScore(piece) case (:final score, :final way)) {
+      final compact = context.metrics.compact;
+      final whole = way == PlayedWay.whole;
+      return ScoreMark(
+        score: l10n.homeScore(score),
+        mastered: piece!.mastered,
+        mark: ListedWayMark.isFor(piece)
+            ? ListedWayMark(way: way, large: !compact)
+            : null,
+        part: way == PlayedWay.partOfKit ? l10n.wayPartOfKit : null,
+        semanticLabel: [
+          whole
+              ? l10n.homeScoreSpoken(score)
+              : l10n.homePartScore(wayName(l10n, piece, way), score),
+          if (piece.mastered) l10n.summaryMastered,
+        ].join(', '),
+      );
+    }
+    final id = entry.catalogId;
+    return id == null || shippedFileOf(entry) != null
+        ? const SizedBox.shrink()
+        : CatalogAccessNote(catalogId: id);
   }
 }

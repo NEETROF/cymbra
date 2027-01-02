@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { PINNED_ROUTES, outputFileFor } from "../../src/lib/pinned-routes";
@@ -21,11 +21,43 @@ describe("pinned routes survive the build", () => {
   it("produces a page for every pinned route", () => {
     // Report every missing route at once: fixing them one CI run at a time is how a
     // gate becomes something people route around.
-    const missing = PINNED_ROUTES.filter(
+    const missing = PINNED_ROUTES.filter((r) => !r.redirectTo).filter(
       (r) => !existsSync(resolve(dist, outputFileFor(r.path))),
     ).map((r) => `${r.path} → dist/${outputFileFor(r.path)} (pinned by ${r.pinnedBy})`);
 
     expect(missing, `pinned routes missing from the build:\n  ${missing.join("\n  ")}`).toEqual([]);
+  });
+
+  it("redirects every pinned route whose page is gone, to a page that exists", () => {
+    const rules = readFileSync(resolve(dist, "_redirects"), "utf8")
+      .split("\n")
+      .filter((line) => line.startsWith("/"))
+      .map((line) => line.split(/\s+/));
+    for (const { path, redirectTo } of PINNED_ROUTES) {
+      if (!redirectTo) continue;
+      // Asked with and without the trailing slash; a page left in place would win.
+      for (const from of [path, `${path}/`]) {
+        expect(rules, from).toContainEqual([from, redirectTo, "301"]);
+      }
+      expect(existsSync(resolve(dist, outputFileFor(path))), path).toBe(false);
+    }
+    for (const [from, to] of rules) {
+      if (to.startsWith("https://")) continue;
+      expect(existsSync(resolve(dist, outputFileFor(to))), `${from} → ${to}`).toBe(true);
+    }
+  });
+
+  it("sends the community address to a Discord invitation, not for good", () => {
+    // Music opens `cymbra.app/discord` and can't be changed once installed. The
+    // invitation can: a 302 keeps browsers from remembering the old one.
+    const rules = readFileSync(resolve(dist, "_redirects"), "utf8")
+      .split("\n")
+      .map((line) => line.split(/\s+/));
+    for (const from of ["/discord", "/discord/"]) {
+      const rule = rules.find(([path]) => path === from);
+      expect(rule?.[1], from).toMatch(/^https:\/\/discord\.gg\/\w+$/);
+      expect(rule?.[2], from).toBe("302");
+    }
   });
 
   it("ships a not-found page in each locale", () => {
@@ -43,6 +75,6 @@ describe("pinned routes survive the build", () => {
     expect(outputFileFor("/")).toBe("index.html");
     expect(outputFileFor("/en/")).toBe("en/index.html");
     expect(outputFileFor("/account")).toBe("account/index.html");
-    expect(outputFileFor("/checkout/done")).toBe("checkout/done/index.html");
+    expect(outputFileFor("/en/account")).toBe("en/account/index.html");
   });
 });

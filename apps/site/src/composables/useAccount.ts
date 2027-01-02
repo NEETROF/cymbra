@@ -15,7 +15,7 @@ export function useAccount(lang: Lang, navigate: (url: string) => void) {
   const plan = ref<Async<PlanView>>(idle);
   /** Handle + sign-in methods (Cymbra ID); loaded with the plan, shown when it lands. */
   const account = ref<Async<AccountView>>(idle);
-  /** The portal / checkout URL fetch (at click time). */
+  /** The portal URL fetch (at click time). */
   const action = ref<Async<string>>(idle);
   const signedIn = computed(() => session.state.value.kind === "signedIn");
   const summary = computed(() => (plan.value.status === "success" ? planSummary(lang, plan.value.data) : null));
@@ -45,17 +45,6 @@ export function useAccount(lang: Lang, navigate: (url: string) => void) {
     if (out.status === "success") navigate(out.data);
   }
 
-  async function checkout(productId: string): Promise<void> {
-    const token = session.accessToken.value;
-    if (!token) return;
-    const out = await run(
-      action,
-      () => plans.checkout(token, productId).then((r) => r.checkout_url),
-      (e) => humanError(lang, e),
-    );
-    if (out.status === "success") navigate(out.data);
-  }
-
   async function signOut(): Promise<void> {
     await session.signOut();
     plan.value = idle;
@@ -63,5 +52,5 @@ export function useAccount(lang: Lang, navigate: (url: string) => void) {
     action.value = idle;
   }
 
-  return { booted, plan, account, action, signedIn, summary, manage, betas, actionBusy, boot, load, openPortal, checkout, signOut };
+  return { booted, plan, account, action, signedIn, summary, manage, betas, actionBusy, boot, load, openPortal, signOut };
 }

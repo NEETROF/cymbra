@@ -31,10 +31,11 @@ import 'offline_server_secret_service.dart';
 part 'offline_score_cache.g.dart';
 
 /// The stable offline-cache key for a byte-sourced [entry], or `null` for a
-/// bundled asset (bundled scores are local + public — never cached). Shared by the
+/// piece whose file is in the app, even when the catalogue has it too. Shared by the
 /// load path, the eviction wiring, and the playable-offline probe so the key
 /// format stays in one place.
 String? offlineCacheKeyFor(CatalogEntry entry) {
+  if (shippedFileOf(entry) != null) return null;
   final contributedId = entry.contributedId;
   if (contributedId != null) return 'contributed:$contributedId';
   final catalogId = entry.catalogId;
@@ -72,9 +73,8 @@ abstract class OfflineScoreCache {
   /// Delete [entryKey]'s encrypted file (idempotent no-op if absent).
   Future<void> evict(String entryKey);
 
-  /// Delete every cached file whose entry key is NOT in [keepKeys] — the orphan
-  /// sweep run when the favorites list refreshes, so a score removed on another
-  /// device stops occupying disk. Best-effort; never throws.
+  /// Delete every cached file whose entry key is NOT in [keepKeys] (see
+  /// `OfflineCopies`). Best-effort; never throws.
   Future<void> sweep(Set<String> keepKeys);
 
   /// Purge every cached file and clear the key material, making any residual file

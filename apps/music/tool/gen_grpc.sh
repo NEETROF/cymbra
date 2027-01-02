@@ -62,7 +62,7 @@ protoc \
   --proto_path="$(to_native "$NOTIFICATIONS_PROTO_DIR")" \
   --proto_path="$(to_native "$PLANS_PROTO_DIR")" \
   --dart_out=grpc:"$(to_native "$OUT_DIR")" \
-  auth.proto user.proto score.proto play.proto leaderboard.proto global_leaderboard.proto \
+  auth.proto user.proto score.proto play.proto leaderboard.proto global_leaderboard.proto music_data.proto daily_session.proto \
   usage.proto notifications.proto plans.proto
 
 echo "Generated gRPC Dart stubs into $OUT_DIR"

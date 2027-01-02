@@ -34,9 +34,9 @@ use flutter_rust_bridge::frb;
 // bridge functions below) refer to them by these names.
 pub use cymbra_musicxml_core::{
     Attributes, BeamState, Clef, ClefSign, Direction, DirectionKind, HeadClass, InstrumentDecl,
-    InstrumentKind, Lyric, NotationMeasure, NoteEvent, OnsetColumn, Pitch, PlayedMeasure,
-    RepeatMarks, ScoreDocument, ScoreMeta, ScoreSummary, StemDir, System, TempoChange,
-    TimeSignature, Tuplet, Unpitched,
+    InstrumentKind, Lyric, NotationMeasure, NoteEvent, OnsetColumn, Ornament, OrnamentKind, Pitch,
+    PlayedMeasure, RepeatMarks, ScoreDocument, ScoreMeta, ScoreSummary, StemDir, System,
+    TempoChange, TimeSignature, Tuplet, Unpitched,
 };
 
 // --- frb mirrors of the shared model -------------------------------------
@@ -267,6 +267,38 @@ pub struct _NoteEvent {
     pub unpitched: Option<Unpitched>,
     /// The note's `<instrument id>` reference when present.
     pub instrument_id: Option<String>,
+    /// The file marks this note or rest `print-object="no"`: it takes its time but
+    /// is not meant to be engraved.
+    pub is_hidden: bool,
+    /// The rest carries `measure="yes"`: it keeps its voice silent for the whole
+    /// measure, whatever its written value.
+    pub is_measure_rest: bool,
+    /// The ornament sign this note carries. Never on a hidden note.
+    pub ornament: Option<Ornament>,
+}
+
+/// An ornament sign and the neighbours it asks for, spelled as they are read
+/// where it stands.
+#[frb(mirror(Ornament))]
+pub struct _Ornament {
+    pub kind: OrnamentKind,
+    /// The note above, for every sign but the lower mordent.
+    pub above: Option<Pitch>,
+    /// The note below, for the lower mordent and the turn.
+    pub below: Option<Pitch>,
+}
+
+/// The ornament signs the app reads.
+#[frb(mirror(OrnamentKind))]
+pub enum _OrnamentKind {
+    /// Alternates with the note above for the whole note.
+    Trill,
+    /// The note, the one above, the note.
+    Mordent,
+    /// The note, the one below, the note: the sign with a stroke.
+    LowerMordent,
+    /// The note above, the note, the one below, the note.
+    Turn,
 }
 
 /// A percussion note's written staff position and resolved sound.

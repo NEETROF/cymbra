@@ -12,6 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -31,6 +32,7 @@ const _end = [BeamState.end];
 
 const _e4 = Pitch(step: 'E', octave: 4, alter: 0);
 const _c5 = Pitch(step: 'C', octave: 5, alter: 0);
+const _a4 = Pitch(step: 'A', octave: 4, alter: 0);
 const _a5 = Pitch(step: 'A', octave: 5, alter: 0);
 const _a2 = Pitch(step: 'A', octave: 2, alter: 0);
 
@@ -141,6 +143,14 @@ void _expectSpan(Rect beam, Rect a, Rect b) {
   expect(beam.right, closeTo(b.center.dx, 10));
 }
 
+/// Heights of the heads, from the top.
+List<double> _heads(StaffHitIndex index) =>
+    [for (final r in _regions(index, SymbolKind.note)) r.center.dy]..sort();
+
+/// Whether [p] is on the first chord of [index].
+bool _onChord(Offset p, StaffHitIndex index) =>
+    (p.dx - _regions(index, SymbolKind.note).first.center.dx).abs() < 10;
+
 void main() {
   setUpAll(loadBravura);
 
@@ -174,14 +184,50 @@ void main() {
     expect(_beams(notes).single.center.dy, lessThan(heads[0].center.dy));
   });
 
+  for (final stem in StemDir.values) {
+    test('the stem of a chord runs past all its heads: ${stem.name}', () {
+      final side = stem == StemDir.up ? -1 : 1;
+      List<NoteEvent> octave(int at, List<BeamState> beams) => [
+        _note(at, _a4, beams, stem: stem, type: '16th'),
+        _note(at, _a5, const [], stem: stem, type: '16th', isChord: true),
+      ];
+      // Beamed, the beam is past the farthest heads.
+      final beamed = _paint([...octave(0, _begin), ...octave(2, _end)]);
+      final far = _regions(
+        beamed,
+        SymbolKind.note,
+      ).map((r) => r.center.dy * side).reduce(math.max);
+      final beam = _regions(beamed, SymbolKind.beam).single;
+      expect(beam.center.dy * side, greaterThan(far + 15));
+      // Alone, so is the end of its stem, which touches both heads.
+      final canvas = _LineCanvas();
+      _paint(octave(0, const []), canvas: canvas);
+      final ys = [
+        for (final (a, b) in canvas.lines)
+          if (a.dx == b.dx && _onChord(a, beamed)) ...[a.dy, b.dy],
+      ]..sort();
+      expect(
+        ys.last - ys.first,
+        greaterThan((_heads(beamed).last - _heads(beamed).first) + 20),
+      );
+    });
+  }
+
   test('stems from both staves reach the secondary beam', () {
     final canvas = _LineCanvas();
     final index = _paint(_crossStaff(type: '16th'), canvas: canvas);
-    final beamY = _regions(index, SymbolKind.beam).single.center.dy;
-    final secondaryY = canvas.lines
-        .where((l) => l.$1.dy == l.$2.dy)
-        .map((l) => l.$1.dy)
-        .firstWhere((y) => y != beamY && (y - beamY).abs() < 12);
+    // The press zone covers both beams; the first one is the upper, the lower
+    // staff's stems coming up to it.
+    final zone = _regions(index, SymbolKind.beam).single;
+    final beamYs = {
+      for (final (a, b) in canvas.lines)
+        if (a.dy == b.dy &&
+            zone.contains(a) &&
+            (b.dx - a.dx - zone.width).abs() < .01)
+          a.dy,
+    };
+    expect(beamYs, hasLength(2));
+    final secondaryY = beamYs.reduce((a, b) => a > b ? a : b);
     final head = _regions(index, SymbolKind.note).last.center;
     final stem = canvas.lines.singleWhere(
       (l) =>

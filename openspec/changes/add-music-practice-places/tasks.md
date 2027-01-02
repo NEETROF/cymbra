@@ -8,31 +8,32 @@
 
 ## 2. Backend (second part)
 
-- [ ] 2.1 Migration: progress per player, piece and instrument; filled from existing sessions
-- [ ] 2.2 Update it when a session is recorded, idempotently, with the last twenty tries
-- [ ] 2.3 Additive RPC: read progress, set places; `buf breaking` clean
-- [ ] 2.4 Erase it with the account; keep it when sessions are pruned
+- [x] 2.1 Migration: one light row per finished run, filled from existing sessions; one row per place
+- [x] 2.2 Store what a run counts for when its session is recorded, idempotently, part of the kit included
+- [x] 2.3 Read progress by extending `ListPlayedPieces` (`add-music-played-pieces`); additive RPC to set places; `buf breaking` clean
+- [x] 2.4 Erase it with the account; keep it when sessions are pruned
 - [ ] 2.5 Deploy before the app release that synchronises
 
 ## 3. App logic
 
-- [ ] 3.1 Pure rules: taking, freeing, swapping, steps, groups; unit tests at 59 / 60 / 89 / 90 % and around normal speed
-- [ ] 3.2 First part: local record for everyone, no promise of synchronisation in the texts
-- [ ] 3.2b Second part: merge between the devices of an account; nothing from a guest
-- [ ] 3.2c Offline copies: places, favourites, last 200 played; change the orphan sweep, which keeps favourites only; background download of missing places; withdrawn pieces deleted
-- [ ] 3.3 Both steps read from configuration
+- [x] 3.1 Pure rules: taking, freeing, swapping, steps, groups; unit tests at 59 / 60 / 89 / 90 % and around normal speed
+- [x] 3.2 First part: local record for everyone, no promise of synchronisation in the texts
+- [x] 3.2b Second part: merge between the devices of an account; nothing from a guest
+- [x] 3.2c Offline copies: places, favourites, last 200 played; change the orphan sweep, which keeps favourites only; background download of missing places; withdrawn pieces deleted
+- [x] 3.3 Both steps read from configuration
 
 ## 4. Screens
 
-- [ ] 4.1 Home with three places and a freed place, piano and drums
-- [ ] 4.2 Swap window from the home and from the catalogue
-- [ ] 4.3 My scores with its empty state
-- [ ] 4.4 Scores on cards; steps in the summary
-- [ ] 4.5 Explain why a place stays taken, in its four locations, with its actions; one test each
-- [ ] 4.5b Build the mark of a piece that needs the network, as drawn (My scores, home: drawings 198 to 201)
-- [ ] 4.6 Copy in the four app languages
+- [x] 4.1 Home with three places and a freed place, piano and drums
+- [x] 4.2 Swap window from the home and from the catalogue
+- [x] 4.3 My scores with its empty state
+- [x] 4.4 Scores on cards; steps in the summary
+- [x] 4.5 Explain why a place stays taken, in its four locations, with its actions; one test each
+- [x] 4.5b Build the mark of a piece that needs the network, as drawn (My scores, home: drawings 198 to 201)
+- [x] 4.5c Best score and tries of each hand, in My scores, the catalogue and the curves
+- [x] 4.6 Copy in the four app languages
 
 ## 5. Verification
 
 - [ ] 5.1 Format, analyze, custom_lint, clippy, tests with coverage at or above 80 %
-- [ ] 5.2 Two devices offline then online; guest then sign-in: nothing carried over
+- [x] 5.2 Two devices offline then online; guest then sign-in: nothing carried over

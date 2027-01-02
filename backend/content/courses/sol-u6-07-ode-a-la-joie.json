@@ -1,0 +1,158 @@
+{
+  "id": "sol-u6-07-ode-a-la-joie",
+  "status": "published",
+  "instrument": "piano",
+  "track": "solfege",
+  "level": "intermediate",
+  "unit": "u6",
+  "unitTitle": {
+    "en": "Sharps, flats and keys",
+    "fr": "Dièses, bémols et tonalités",
+    "es": "Sostenidos, bemoles y tonalidades",
+    "it": "Diesis, bemolli e tonalità"
+  },
+  "sortOrder": 607,
+  "schemaVersion": 2,
+  "title": {
+    "en": "Your turn",
+    "fr": "À toi de jouer",
+    "es": "Te toca",
+    "it": "Tocca a te"
+  },
+  "content": {
+    "schemaVersion": 2,
+    "id": "sol-u6-07-ode-a-la-joie",
+    "instrument": "piano",
+    "track": "solfege",
+    "level": "intermediate",
+    "title": {
+      "en": "Your turn",
+      "fr": "À toi de jouer",
+      "es": "Te toca",
+      "it": "Tocca a te"
+    },
+    "summary": {
+      "en": "Beethoven's theme with its accidentals, both hands.",
+      "fr": "Le thème de Beethoven avec ses altérations, à deux mains.",
+      "es": "El tema de Beethoven con sus alteraciones, a dos manos.",
+      "it": "Il tema di Beethoven con le sue alterazioni, a due mani."
+    },
+    "blocks": [
+      {
+        "type": "text",
+        "text": {
+          "en": "Beethoven’s theme hides two sharps, in the left hand. Right hand, left hand, then both. The last time, you play it at its real speed.",
+          "fr": "Le thème de Beethoven cache deux dièses, à la main gauche. Main droite, main gauche, puis les deux. La dernière fois, tu le joues à sa vraie vitesse.",
+          "es": "El tema de Beethoven esconde dos sostenidos, en la mano izquierda. Mano derecha, mano izquierda, luego las dos. La última vez, lo tocas a su velocidad real.",
+          "it": "Il tema di Beethoven nasconde due diesis, nella mano sinistra. Mano destra, mano sinistra, poi le due. L’ultima volta lo suoni alla sua vera velocità."
+        }
+      },
+      {
+        "type": "piece",
+        "score": {
+          "bundled": "ode-to-joy"
+        },
+        "hands": "right",
+        "speed": 0.5,
+        "waitMode": true,
+        "metronome": false,
+        "readingAid": "name",
+        "passPct": 60,
+        "title": {
+          "en": "Ode to Joy",
+          "fr": "Hymne à la joie",
+          "es": "Himno a la alegría",
+          "it": "Inno alla gioia"
+        },
+        "prompt": {
+          "en": "With your right hand, slowly. The piano waits for each note.",
+          "fr": "Avec la main droite, lentement. Le piano attend chaque note.",
+          "es": "Con la mano derecha, despacio. El piano espera cada nota.",
+          "it": "Con la mano destra, lentamente. Il piano aspetta ogni nota."
+        }
+      },
+      {
+        "type": "piece",
+        "score": {
+          "bundled": "ode-to-joy"
+        },
+        "hands": "left",
+        "speed": 0.5,
+        "waitMode": true,
+        "metronome": false,
+        "readingAid": "name",
+        "passPct": 60,
+        "title": {
+          "en": "Ode to Joy",
+          "fr": "Hymne à la joie",
+          "es": "Himno a la alegría",
+          "it": "Inno alla gioia"
+        },
+        "prompt": {
+          "en": "With your left hand, slowly. The piano waits for each note.",
+          "fr": "Avec la main gauche, lentement. Le piano attend chaque note.",
+          "es": "Con la mano izquierda, despacio. El piano espera cada nota.",
+          "it": "Con la mano sinistra, lentamente. Il piano aspetta ogni nota."
+        },
+        "opening": "1 F4 0 4/4 C3+G3/1 | B2+G3/1 | E3+G3/2 D3/4 C3/4"
+      },
+      {
+        "type": "piece",
+        "score": {
+          "bundled": "ode-to-joy"
+        },
+        "hands": "both",
+        "speed": 0.5,
+        "waitMode": true,
+        "metronome": false,
+        "readingAid": "name",
+        "passPct": 60,
+        "title": {
+          "en": "Ode to Joy",
+          "fr": "Hymne à la joie",
+          "es": "Himno a la alegría",
+          "it": "Inno alla gioia"
+        },
+        "prompt": {
+          "en": "With both hands, slowly. The piano waits for each note.",
+          "fr": "Avec les deux mains, lentement. Le piano attend chaque note.",
+          "es": "Con las dos manos, despacio. El piano espera cada nota.",
+          "it": "Con le due mani, lentamente. Il piano aspetta ogni nota."
+        }
+      },
+      {
+        "type": "piece",
+        "score": {
+          "bundled": "ode-to-joy"
+        },
+        "hands": "both",
+        "speed": 1.0,
+        "waitMode": false,
+        "metronome": false,
+        "readingAid": "name",
+        "passPct": 60,
+        "title": {
+          "en": "Ode to Joy",
+          "fr": "Hymne à la joie",
+          "es": "Himno a la alegría",
+          "it": "Inno alla gioia"
+        },
+        "prompt": {
+          "en": "With both hands, in time. The piano no longer waits for you.",
+          "fr": "Avec les deux mains, en rythme. Le piano ne t’attend plus.",
+          "es": "Con las dos manos, a tempo. El piano ya no te espera.",
+          "it": "Con le due mani, a tempo. Il piano non ti aspetta più."
+        }
+      },
+      {
+        "type": "text",
+        "text": {
+          "en": "A real piece of the repertoire, read with accidentals and played with both hands.",
+          "fr": "Un vrai morceau du répertoire, lu avec ses altérations et joué à deux mains.",
+          "es": "Una pieza de verdad del repertorio, leída con sus alteraciones y tocada a dos manos.",
+          "it": "Un vero brano del repertorio, letto con le alterazioni e suonato a due mani."
+        }
+      }
+    ]
+  }
+}

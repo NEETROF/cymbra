@@ -188,7 +188,7 @@ describe("the sitemap and the robots file", () => {
   it("lists exactly the built pages without noindex, at their served address", () => {
     const indexable = pages.filter((page) => !noindex(headOf(read(page)))).map(servedFor);
     expect(urls.map((u) => u.loc).sort()).toEqual(indexable.sort());
-    for (const personal of ["account/", "redeem/", "checkout/", "en/404/"]) {
+    for (const personal of ["account/", "redeem/", "en/404/"]) {
       expect(sitemap, personal).not.toContain(`<loc>${SITE}/${personal}</loc>`);
     }
   });

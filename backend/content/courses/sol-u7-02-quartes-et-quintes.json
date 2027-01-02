@@ -41,10 +41,10 @@
       {
         "type": "text",
         "text": {
-          "en": "Wider leaps now: the fourth and the fifth, the intervals fanfares are built on. Big, open, easy to love.",
-          "fr": "Des sauts plus larges maintenant : la quarte et la quinte, les intervalles des fanfares. Grands, ouverts, faciles à aimer.",
-          "es": "Ahora saltos más amplios: la cuarta y la quinta, los intervalos de las fanfarrias. Grandes, abiertos, fáciles de querer.",
-          "it": "Ora salti più ampi: la quarta e la quinta, gli intervalli delle fanfare. Grandi, aperti, facili da amare."
+          "en": "Here are two bigger intervals. Count the notes, including the first: four notes make a fourth; five notes make a fifth.",
+          "fr": "Voici deux intervalles plus grands. Compte les notes, départ compris : quatre notes, c'est une quarte ; cinq notes, une quinte.",
+          "es": "Aquí tienes dos intervalos más grandes. Cuenta las notas, incluida la primera: cuatro notas son una cuarta; cinco notas, una quinta.",
+          "it": "Ecco due intervalli più grandi. Conta le note, compresa la prima: quattro note sono una quarta; cinque note, una quinta."
         }
       },
       {
@@ -57,10 +57,10 @@
           { "p": "G4", "fig": "quarter" }
         ],
         "caption": {
-          "en": "C to F spans four steps: a fourth. C to G spans five: a fifth.",
-          "fr": "De do à fa, quatre degrés : une quarte. De do à sol, cinq : une quinte.",
-          "es": "De do a fa, cuatro grados: una cuarta. De do a sol, cinco: una quinta.",
-          "it": "Da do a fa, quattro gradi: una quarta. Da do a sol, cinque: una quinta."
+          "en": "From C to F, four notes: a fourth. From C to G, five: a fifth.",
+          "fr": "De do à fa, quatre notes : une quarte. De do à sol, cinq : une quinte.",
+          "es": "De do a fa, cuatro notas: una cuarta. De do a sol, cinco: una quinta.",
+          "it": "Da do a fa, quattro note: una quarta. Da do a sol, cinque: una quinta."
         }
       },
       {
@@ -88,10 +88,10 @@
           }
         ],
         "prompt": {
-          "en": "Listen: C leaps up to F. Which interval is that?",
-          "fr": "Écoute : do bondit jusqu'à fa. Quel est cet intervalle ?",
-          "es": "Escucha: do salta hasta fa. ¿Qué intervalo es?",
-          "it": "Ascolta: do balza fino a fa. Che intervallo è?"
+          "en": "Listen to the two notes: a fourth or a fifth?",
+          "fr": "Écoute les deux notes : une quarte ou une quinte ?",
+          "es": "Escucha las dos notas: ¿una cuarta o una quinta?",
+          "it": "Ascolta le due note: una quarta o una quinta?"
         }
       },
       {
@@ -119,10 +119,10 @@
           }
         ],
         "prompt": {
-          "en": "One step wider: C leaps to G. What do you hear now?",
-          "fr": "Un degré plus loin : do bondit jusqu'à sol. Qu'entends-tu maintenant ?",
-          "es": "Un grado más lejos: do salta hasta sol. ¿Qué escuchas ahora?",
-          "it": "Un grado più in là: do balza fino a sol. Cosa senti adesso?"
+          "en": "And this time: a fourth or a fifth? The fifth is a little bigger.",
+          "fr": "Et cette fois : une quarte ou une quinte ? La quinte est un peu plus grande.",
+          "es": "¿Y esta vez: una cuarta o una quinta? La quinta es un poco más grande.",
+          "it": "E questa volta: una quarta o una quinta? La quinta è un po' più grande."
         }
       },
       {
@@ -141,10 +141,10 @@
       {
         "type": "question",
         "prompt": {
-          "en": "\"Twinkle, Twinkle, Little Star\" opens with two Cs leaping up. Which interval starts the tune?",
-          "fr": "« Ah ! vous dirai-je maman » commence par deux do qui bondissent vers le haut. Quel intervalle ouvre la chanson ?",
-          "es": "«Campanita del lugar» empieza con dos do que saltan hacia arriba. ¿Qué intervalo abre la canción?",
-          "it": "«Brilla brilla la stellina» inizia con due do che balzano in su. Quale intervallo apre la canzone?"
+          "en": "“Twinkle, Twinkle, Little Star” starts with two Cs, then leaps to G. Which interval is that leap?",
+          "fr": "« Ah ! vous dirai-je, maman » commence par deux do, puis saute à sol. Quel est cet intervalle ?",
+          "es": "«Estrellita, ¿dónde estás?» empieza con dos do y luego salta a sol. ¿Qué intervalo es?",
+          "it": "«Brilla, brilla la stellina» inizia con due do, poi salta a sol. Quale intervallo è?"
         },
         "options": [
           {
@@ -162,19 +162,19 @@
         ],
         "answerIndex": 0,
         "feedback": {
-          "en": "Yes — C up to G, the very fifth you just played.",
-          "fr": "Oui — de do à sol, exactement la quinte que tu viens de jouer.",
-          "es": "Sí: de do a sol, justo la quinta que acabas de tocar.",
-          "it": "Sì: da do a sol, proprio la quinta che hai appena suonato."
+          "en": "From C to G, you count five notes: C, D, E, F, G. That is a fifth.",
+          "fr": "De do à sol, on compte cinq notes : do, ré, mi, fa, sol. C'est une quinte.",
+          "es": "De do a sol se cuentan cinco notas: do, re, mi, fa, sol. Es una quinta.",
+          "it": "Da do a sol si contano cinque note: do, re, mi, fa, sol. È una quinta."
         }
       },
       {
         "type": "text",
         "text": {
-          "en": "A fourth leaps four steps, a fifth leaps five — and now you can hear which is which. Two more intervals in your pocket!",
-          "fr": "La quarte franchit quatre degrés, la quinte cinq — et tu sais maintenant les reconnaître à l'oreille. Deux intervalles de plus dans ta poche !",
-          "es": "La cuarta abarca cuatro grados, la quinta cinco — y ya sabes reconocerlas de oído. ¡Dos intervalos más en tu bolsillo!",
-          "it": "La quarta copre quattro gradi, la quinta cinque — e ora sai riconoscerle a orecchio. Altri due intervalli in tasca!"
+          "en": "A fourth covers four notes, a fifth covers five, and now you can hear which is which. Two more intervals in your pocket!",
+          "fr": "La quarte couvre quatre notes, la quinte cinq, et tu sais maintenant les reconnaître à l'oreille. Deux intervalles de plus dans ta poche !",
+          "es": "La cuarta abarca cuatro notas, la quinta cinco, y ya sabes reconocerlas de oído. ¡Dos intervalos más en tu bolsillo!",
+          "it": "La quarta copre quattro note, la quinta cinque, e ora sai riconoscerle a orecchio. Altri due intervalli in tasca!"
         }
       }
     ]

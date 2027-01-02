@@ -155,10 +155,10 @@
         ],
         "answerIndex": 0,
         "feedback": {
-          "en": "Exactly: E–F (like B–C) has no black key in between, so it is a half step.",
-          "fr": "Exactement : entre mi et fa (comme entre si et do), pas de touche noire — c'est un demi-ton.",
-          "es": "Exacto: entre mi y fa (como entre si y do) no hay tecla negra — es un semitono.",
-          "it": "Esatto: tra mi e fa (come tra si e do) non c'è tasto nero — è un semitono."
+          "en": "E–F (like B–C) has no black key in between, so it is a half step.",
+          "fr": "Entre mi et fa (comme entre si et do), pas de touche noire — c'est un demi-ton.",
+          "es": "Entre mi y fa (como entre si y do) no hay tecla negra — es un semitono.",
+          "it": "Tra mi e fa (come tra si e do) non c'è tasto nero — è un semitono."
         },
         "keyboard": true
       },

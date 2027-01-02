@@ -12,9 +12,10 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import 'dart:ui';
+import 'package:flutter/painting.dart';
 
 import '../theme/cymbra_theme.dart';
+import '../theme/cymbra_tokens.dart';
 
 /// User-selectable rendering theme of the notation views (Portée + Partition):
 /// the app's dark surface, or a paper-like light background — engraved music
@@ -43,10 +44,36 @@ class NotationPalette {
   /// Playhead cursor and current-measure wash.
   final Color accent;
 
+  /// The heads to play now, of either hand.
+  final Color playing;
+
   /// Lerp target that *emphasises* a note head at the playhead: towards white
   /// on a dark background, towards black on paper (towards white would fade
   /// into the page).
   final Color emphasisTint;
+
+  /// Wash behind the measures being practised.
+  final Color practiceWash;
+
+  /// Stems, flags and beams.
+  final Color stem;
+
+  /// Bar lines and brackets.
+  final Color barLine;
+
+  /// Ties and slurs.
+  final Color slur;
+
+  /// Measure numbers, rarer words.
+  final Color number;
+
+  /// The drawing of the redesign: a band under the music being played, a colour
+  /// for the notes to play now, measure numbers. Off, the notation keeps its
+  /// former look, for the screens that still have it.
+  final bool crafted;
+
+  /// Style of the measure numbers and of the other words around the music.
+  final TextStyle words;
 
   const NotationPalette({
     required this.background,
@@ -56,7 +83,15 @@ class NotationPalette {
     required this.handLeft,
     required this.correct,
     required this.accent,
+    required this.playing,
     required this.emphasisTint,
+    required this.practiceWash,
+    required this.stem,
+    required this.barLine,
+    required this.slur,
+    required this.number,
+    this.crafted = false,
+    this.words = const TextStyle(),
   });
 
   static const dark = NotationPalette(
@@ -67,7 +102,13 @@ class NotationPalette {
     handLeft: CymbraColors.handLeft,
     correct: CymbraColors.tertiary,
     accent: CymbraColors.secondary,
+    playing: CymbraColors.secondary,
     emphasisTint: Color(0xFFFFFFFF),
+    practiceWash: Color(0x244EDEA3),
+    stem: CymbraColors.onSurface,
+    barLine: CymbraColors.onSurface,
+    slur: CymbraColors.onSurface,
+    number: CymbraColors.onSurfaceVariant,
   );
 
   static const paper = NotationPalette(
@@ -76,13 +117,48 @@ class NotationPalette {
     staffLine: Color(0xFF3A3A3A),
     handRight: Color(0xFF1D5FD6), // 5.2:1
     handLeft: Color(0xFFA85E00), // 4.5:1
-    correct: Color(0xFF0E7D52), // 4.7:1
+    correct: Color(0xFF0D704A), // 5.6:1
     accent: Color(0xFF0B8577), // darkened teal for cursor/wash
+    playing: Color(0xFF0B8577),
     emphasisTint: Color(0xFF000000),
+    practiceWash: Color(0x244EDEA3),
+    stem: Color(0xFF1A1A1A),
+    barLine: Color(0xFF1A1A1A),
+    slur: Color(0xFF1A1A1A),
+    number: Color(0xFF3A3A3A),
   );
 
   static NotationPalette of(NotationTheme theme) => switch (theme) {
     NotationTheme.dark => dark,
     NotationTheme.paper => paper,
   };
+
+  /// The redesigned notation, on the paper of [tokens] or on the dark surface
+  /// chosen in the settings, which does not follow the theme of the app.
+  static NotationPalette drawn(
+    NotationTheme theme,
+    CymbraTokens tokens, {
+    TextStyle words = const TextStyle(),
+  }) {
+    final onPaper = theme == NotationTheme.paper;
+    final sheet = onPaper ? tokens.onPaper : CymbraTokens.dark;
+    return NotationPalette(
+      background: onPaper ? tokens.paper : sheet.surface,
+      ink: sheet.text,
+      staffLine: onPaper ? CymbraTokens.staffLine : const Color(0xFF6B6378),
+      handRight: sheet.rightHand,
+      handLeft: sheet.leftHand,
+      correct: sheet.success,
+      accent: sheet.accent,
+      playing: onPaper ? const Color(0xFFE6006E) : const Color(0xFFFF5FA2),
+      emphasisTint: sheet.text,
+      practiceWash: sheet.rightHand.withValues(alpha: 0.13),
+      stem: onPaper ? const Color(0xFF4A4252) : const Color(0xFFCFC7DB),
+      barLine: onPaper ? const Color(0xFF8D8478) : const Color(0xFF8B8399),
+      slur: onPaper ? const Color(0xFF6B6272) : const Color(0xFFA79FB5),
+      number: sheet.mutedText,
+      crafted: true,
+      words: words,
+    );
+  }
 }

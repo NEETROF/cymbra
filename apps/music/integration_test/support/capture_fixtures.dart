@@ -23,12 +23,14 @@
 library;
 
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:music/courses/course_manifest.dart';
 import 'package:music/services/account_service.dart';
 import 'package:music/services/audio_service.dart';
+import 'package:music/services/catalog_service.dart';
 import 'package:music/services/connectivity_service.dart';
 import 'package:music/services/course_catalog_service.dart';
 import 'package:music/services/grpc_client.dart';
@@ -42,22 +44,53 @@ import 'package:music/state/app_locale.dart';
 import 'package:music/state/coaching_notifier.dart';
 import 'package:music/state/contributed_scores.dart';
 import 'package:music/state/drums_access.dart';
+import 'package:music/state/course_completion_notifier.dart';
 import 'package:music/state/favorite_scores.dart';
 import 'package:music/state/instrument_context.dart';
 import 'package:music/state/onboarding_notifier.dart';
 import 'package:music/state/saved_catalog_scores.dart';
+import 'package:music/state/practice_places.dart';
+import 'package:music/state/recent_pieces.dart';
 import 'package:music/state/score_catalog.dart';
 import 'package:music/state/session_notifier.dart';
 
+import 'capture_catalogue.dart';
 import 'capture_courses.dart';
 
 /// The MIDI instrument the captures show as connected. A plausible product name
 /// rather than a test string: it is legible in the player's settings menu.
 const String kCaptureMidiDevice = 'Yamaha P-145';
 
-/// How many lessons the captured account has finished — enough for the learning
-/// path to show progress rather than an untouched curriculum.
-const int kCaptureCompletedLessons = 7;
+/// Best scores of the pieces played, the latest first: three still in progress,
+/// then those that freed their place.
+const List<double> _bests = [52, 41, 34, 88, 73, 66];
+
+/// Records the bundled pieces as played, each entry of [latest] after the
+/// others of its instrument: the home puts it forward.
+Future<void> seedPlayedPieces(
+  ProviderContainer container, {
+  required Set<String> latest,
+}) async {
+  final pieces = container.read(recentPiecesProvider.notifier);
+  for (final drums in [false, true]) {
+    final entries =
+        [
+          for (final e in container.read(scoreCatalogProvider))
+            if ((e.instrument == ScoreInstrument.percussion) == drums) e,
+        ]..sort(
+          (a, b) =>
+              latest.contains(a.id) ? -1 : (latest.contains(b.id) ? 1 : 0),
+        );
+    for (final (i, entry)
+        in entries.take(_bests.length).indexed.toList().reversed) {
+      await pieces.recordRun(
+        entry,
+        isPercussion: drums,
+        run: RunCount(score: _bests[i], atSpeed: true, withoutWait: true),
+      );
+    }
+  }
+}
 
 /// Everything the capture run overrides, in one list.
 ///
@@ -98,6 +131,9 @@ List<Override> captureOverrides({
   // so they resolve empty.
   myUploadsProvider.overrideWith(CaptureUploads.new),
   savedCatalogScoresProvider.overrideWith(CaptureSavedCatalogScores.new),
+  catalogServiceProvider.overrideWithValue(
+    CaptureCatalogue(captureCatalogue(locale)),
+  ),
   courseCatalogServiceProvider.overrideWithValue(const CaptureCourseCatalog()),
   courseProgressServiceProvider.overrideWithValue(
     const CaptureCourseProgress(),
@@ -126,7 +162,6 @@ List<Override> captureOverrides({
 class CapturePrefs implements PreferencesService {
   CapturePrefs()
     : _store = {
-        Onboarding.languagePrefsKey: 'true',
         Onboarding.welcomePrefsKey: 'true',
         for (final hint in CoachHint.values) hint.prefsKey: 'true',
         // The instrument choice is already answered (keyboard), so the home
@@ -135,6 +170,12 @@ class CapturePrefs implements PreferencesService {
         // way a user reaches them (change: add-instrument-context).
         InstrumentContext.prefsKey:
             '{"context":"keyboard","choiceOffered":true}',
+        // The lessons done, already on the device: a run has no account, so
+        // nothing comes from the server.
+        CourseCompletion.prefsKey: jsonEncode([
+          for (final course in kCaptureCourses.take(kCaptureCompletedLessons))
+            course.id,
+        ]),
       };
 
   final Map<String, String> _store;
@@ -219,10 +260,12 @@ class CaptureCourseCatalog implements CourseCatalogService {
   @override
   Future<List<CourseListing>> listCourses() async => kCaptureCourses;
 
-  /// The captures show the learning *path*, never a lesson's interior, so no
-  /// manifest body is needed.
+  /// The path shows the first notes of the next lesson, and opens none.
   @override
-  Future<String?> getCourseManifestJson(String id) async => null;
+  Future<String?> getCourseManifestJson(String id) async =>
+      id == kCaptureCourses[kCaptureCompletedLessons].id
+      ? kCaptureNextLesson
+      : null;
 }
 
 /// Reports the first [kCaptureCompletedLessons] lessons as done, so the path
@@ -231,13 +274,29 @@ class CaptureCourseProgress implements CourseProgressService {
   const CaptureCourseProgress();
 
   @override
-  Future<Set<String>> completedCourseIds() async => {
+  Future<List<CourseProgressRecord>> progress() async => [
     for (final course in kCaptureCourses.take(kCaptureCompletedLessons))
-      course.id,
-  };
+      CourseProgressRecord(
+        courseId: course.id,
+        completed: true,
+        passed: false,
+        bestSyncPct: null,
+      ),
+  ];
 
   @override
-  Future<void> recordCompletion(String courseId) async {}
+  Future<void> recordPieceResult(
+    String courseId, {
+    required bool passed,
+    required double syncPct,
+    int knownErasedAt = 0,
+  }) async {}
+
+  @override
+  Future<void> recordCompletion(
+    String courseId, {
+    int knownErasedAt = 0,
+  }) async {}
 }
 
 /// A silent [AudioService] — captures are images.

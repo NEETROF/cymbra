@@ -18,6 +18,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../l10n/gen/app_localizations.dart';
 import 'catalog_names.dart';
 import 'drums_access.dart';
+import 'included_scores.dart';
 
 part 'score_catalog.g.dart';
 
@@ -71,8 +72,8 @@ extension PracticeLevelLabel on PracticeLevel {
 String pieceIdentityOf(CatalogEntry? entry, String? title) =>
     entry?.catalogId ?? entry?.contributedId ?? entry?.id ?? title ?? 'demo';
 
-/// One entry in the bundled score catalog: a public-domain MusicXML asset
-/// tagged with display metadata and a practice level.
+/// A piece the app can open: one it ships, one of the catalogue, or one the player
+/// added.
 class CatalogEntry {
   /// Stable identifier (used as a list key and selection identity).
   final String id;
@@ -152,6 +153,22 @@ class CatalogEntry {
   /// unlock flow without a probe. `false` for bundled/upload entries.
   final bool hasPreview;
 
+  /// The first notes as text (change: add-music-opening-notes), read by
+  /// `OpeningNotes.tryParse`; `null` when none are known.
+  final String? openingNotes;
+
+  /// Number of measures (change: extend-music-list-details); `null` when unknown.
+  final int? measureCount;
+
+  /// The collections it is in, newest first (change: extend-music-list-details).
+  /// Empty as well when the server does not send them.
+  final List<String> collectionIds;
+
+  /// What a player must own to play it, and whether the hi-hat opens (change:
+  /// extend-music-catalogue-filters); `null` when unknown or not a drum score.
+  final int? kitPieces;
+  final bool? hasOpenHiHat;
+
   const CatalogEntry({
     required this.id,
     required this.title,
@@ -178,6 +195,11 @@ class CatalogEntry {
     this.proposalRejectionReason,
     this.contributorCredit,
     this.hasPreview = false,
+    this.openingNotes,
+    this.measureCount,
+    this.collectionIds = const [],
+    this.kitPieces,
+    this.hasOpenHiHat,
   });
 
   /// The title in [language], else in English, else the original (may be empty).
@@ -211,6 +233,55 @@ class CatalogEntry {
   /// catalog) rather than a bundled or contributed score.
   bool get isCatalog => catalogId != null;
 
+  /// The same piece, in the collections [ids].
+  CatalogEntry filedIn(List<String> ids) => _with(collectionIds: ids);
+
+  /// The same piece, with the first notes [other] knows of it, if any. They were
+  /// unknown, or read otherwise, when this one was kept on the device.
+  CatalogEntry withOpeningOf(CatalogEntry other) => other.openingNotes == null
+      ? this
+      : _with(
+          openingNotes: other.openingNotes,
+          timeSig: other.timeSig ?? timeSig,
+        );
+
+  CatalogEntry _with({
+    List<String>? collectionIds,
+    String? openingNotes,
+    String? timeSig,
+  }) => CatalogEntry(
+    id: id,
+    title: title,
+    composer: composer,
+    level: level,
+    localizedNames: localizedNames,
+    assetPath: assetPath,
+    contributedId: contributedId,
+    catalogId: catalogId,
+    source: source,
+    arranger: arranger,
+    minNoteValue: minNoteValue,
+    tempoBpm: tempoBpm,
+    noteCount: noteCount,
+    lowestMidi: lowestMidi,
+    highestMidi: highestMidi,
+    timeSig: timeSig ?? this.timeSig,
+    keyFifths: keyFifths,
+    instrument: instrument,
+    favorite: favorite,
+    uploaderHandle: uploaderHandle,
+    rightsBasis: rightsBasis,
+    proposalStatus: proposalStatus,
+    proposalRejectionReason: proposalRejectionReason,
+    contributorCredit: contributorCredit,
+    hasPreview: hasPreview,
+    openingNotes: openingNotes ?? this.openingNotes,
+    measureCount: measureCount,
+    collectionIds: collectionIds ?? this.collectionIds,
+    kitPieces: kitPieces,
+    hasOpenHiHat: hasOpenHiHat,
+  );
+
   @override
   int get hashCode => id.hashCode;
 
@@ -234,84 +305,47 @@ class CatalogEntry {
 List<CatalogEntry> scoreCatalog(Ref ref) {
   final drumsVisible = ref.watch(drumsEnabledProvider);
   return [
-    for (final e in _bundledEntries)
+    for (final e in includedScores)
       if (e.instrument != ScoreInstrument.percussion || drumsVisible) e,
   ];
 }
 
-const List<CatalogEntry> _bundledEntries = [
-  CatalogEntry(
-    id: 'ode-to-joy',
-    title: 'Ode to Joy (theme)',
-    composer: 'Ludwig van Beethoven',
-    assetPath: 'assets/scores/beginner/ode_to_joy.musicxml',
-    level: PracticeLevel.beginner,
-  ),
-  CatalogEntry(
-    id: 'twinkle',
-    title: 'Twinkle, Twinkle, Little Star',
-    composer: 'Traditional',
-    assetPath: 'assets/scores/beginner/twinkle.musicxml',
-    level: PracticeLevel.beginner,
-  ),
-  CatalogEntry(
-    id: 'minuet-in-g',
-    title: 'Minuet in G (BWV Anh. 114)',
-    composer: 'Christian Petzold',
-    assetPath: 'assets/scores/intermediate/minuet_in_g.musicxml',
-    level: PracticeLevel.intermediate,
-  ),
-  CatalogEntry(
-    id: 'arabesque-l-66-no-1-in-e-major',
-    title: 'Arabesque, L. 66 No. 1 in E Major',
-    composer: 'Claude Debussy',
-    assetPath:
-        'assets/scores/intermediate/arabesque-l-66-no-1-in-e-major.musicxml',
-    level: PracticeLevel.intermediate,
-  ),
-  CatalogEntry(
-    id: 'prelude-e-minor',
-    title: 'Prelude in E minor, Op. 28 No. 4',
-    composer: 'Frédéric Chopin',
-    assetPath: 'assets/scores/advanced/prelude_e_minor.musicxml',
-    level: PracticeLevel.advanced,
-  ),
-  // Bundled drum grooves (change: add-instrument-context) — authored for the
-  // project (see assets/scores/CREDITS.md), listed only while drums are
-  // visible.
-  CatalogEntry(
-    id: 'premiers-pas-batterie',
-    title: 'Premiers pas',
-    composer: 'Cymbra',
-    assetPath: 'assets/scores/beginner/premiers_pas_batterie.musicxml',
-    level: PracticeLevel.beginner,
-    instrument: ScoreInstrument.percussion,
-  ),
-  CatalogEntry(
-    id: 'rock-basique',
-    title: 'Rock basique',
-    composer: 'Cymbra',
-    assetPath: 'assets/scores/beginner/rock_basique.musicxml',
-    level: PracticeLevel.beginner,
-    instrument: ScoreInstrument.percussion,
-  ),
-  CatalogEntry(
-    id: 'groove-ouvert',
-    title: 'Groove ouvert',
-    composer: 'Cymbra',
-    assetPath: 'assets/scores/intermediate/groove_ouvert.musicxml',
-    level: PracticeLevel.intermediate,
-    instrument: ScoreInstrument.percussion,
-  ),
-  CatalogEntry(
-    id: 'autour-des-futs',
-    title: 'Autour des fûts',
-    composer: 'Cymbra',
-    assetPath: 'assets/scores/advanced/autour_des_futs.musicxml',
-    level: PracticeLevel.advanced,
-    instrument: ScoreInstrument.percussion,
-  ),
-];
+/// The piece shipped in the app under the catalogue id [id], drums included
+/// whoever may see them.
+CatalogEntry? includedPiece(String id) =>
+    includedScores.where((e) => e.catalogId == id).firstOrNull;
+
+/// The piece a lesson plays under [id]: one of the app, or one that only lessons
+/// use and no list shows (change: add-music-piece-lessons).
+CatalogEntry? lessonPiece(String id) =>
+    lessonOnlyPieces.where((e) => e.id == id).firstOrNull ?? includedPiece(id);
+
+/// The file of [entry] in the app: that of an included piece, wherever [entry]
+/// comes from, or of a lesson. Null when its notes come from the server.
+String? shippedFileOf(CatalogEntry entry) {
+  if (entry.contributedId != null) return null;
+  if (entry.catalogId case final id?) {
+    return includedScores
+        .where((piece) => piece.catalogId == id)
+        .firstOrNull
+        ?.assetPath;
+  }
+  return entry.assetPath.isEmpty ? null : entry.assetPath;
+}
+
+/// The pieces shipped before [includedScores], as the versions that were tried
+/// kept them: their files are gone, or only the lessons use them.
+bool isFormerPiece(CatalogEntry entry) => const {
+  'ode-to-joy',
+  'twinkle',
+  'minuet-in-g',
+  'arabesque-l-66-no-1-in-e-major',
+  'prelude-e-minor',
+  'premiers-pas-batterie',
+  'rock-basique',
+  'groove-ouvert',
+  'autour-des-futs',
+}.contains(entry.id);
 
 /// The score the user picked in the library, or null before any selection.
 /// Watched by the notation notifier to know which asset to load.

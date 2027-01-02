@@ -73,6 +73,7 @@ class PianoEntry {
     this.license,
     this.attribution,
     this.contributorCredit,
+    this.model,
     this.remoteId,
     this.proposalStatus,
     this.proposalRejectionReason,
@@ -121,6 +122,11 @@ class PianoEntry {
   /// profile. Distinct from [attribution] (the licence's sample author).
   final String? contributorCredit;
 
+  /// What a catalogue sound is, as the server names it (change:
+  /// add-music-sound-models): the key of a `SoundModel`, or `null` when none was
+  /// chosen. An app may receive one it does not know yet.
+  final String? model;
+
   /// Id of this font in the user's **private server library**, once uploaded
   /// (change: add-soundfont-moderation). Set for `user` pianos that have synced;
   /// `null` for a purely local import or a non-user piano. Drives cross-device
@@ -163,6 +169,7 @@ class PianoEntry {
     license: license,
     attribution: attribution,
     contributorCredit: contributorCredit,
+    model: model,
     remoteId: remoteId ?? this.remoteId,
     proposalStatus: proposalStatus ?? this.proposalStatus,
     proposalRejectionReason: proposalRejectionReason == _unset
@@ -202,6 +209,7 @@ class PianoEntry {
       other.license == license &&
       other.attribution == attribution &&
       other.contributorCredit == contributorCredit &&
+      other.model == model &&
       other.remoteId == remoteId &&
       other.proposalStatus == proposalStatus &&
       other.proposalRejectionReason == proposalRejectionReason &&
@@ -217,6 +225,7 @@ class PianoEntry {
     license,
     attribution,
     contributorCredit,
+    model,
     remoteId,
     proposalStatus,
     proposalRejectionReason,
@@ -271,7 +280,7 @@ const String defaultKitId = 'fluid-r3-drums';
 const List<PianoEntry> builtInKits = [
   PianoEntry(
     id: defaultKitId,
-    label: 'Standard Kit',
+    label: 'FluidR3 Drums',
     kind: PianoKind.bundled,
     source: 'assets/soundfonts/FluidR3Drums-bank128.sf2',
     family: SoundFamily.percussion,

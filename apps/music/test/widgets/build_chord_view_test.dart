@@ -15,19 +15,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music/components/paper_actions.dart';
 import 'package:music/courses/course_manifest.dart';
 import 'package:music/courses/lesson_pitch.dart';
 import 'package:music/l10n/gen/app_localizations.dart';
-import 'package:music/painters/piano_keyboard_painter.dart';
-import 'package:music/painters/piano_layout.dart';
+import 'package:music/painters/lesson_keyboard_painter.dart';
 import 'package:music/services/audio_service.dart';
 import 'package:music/services/midi_service.dart';
 import 'package:music/widgets/build_chord_view.dart';
 
 import '../support/fakes.dart';
+import '../support/lesson_driver.dart';
 
-/// C major (C4-E4-G4 = 60-64-67). The keyboard range is whatever the shared
-/// lesson-range policy draws for those targets (≥ 66 keys).
+/// C major (C4-E4-G4 = 60-64-67).
 BuildChordBlock block() =>
     CourseBlock.buildChord(
           notes: [
@@ -60,7 +60,7 @@ void main() {
           home: Scaffold(
             body: Center(
               child: SizedBox(
-                width: 400,
+                width: 700,
                 child: BuildChordView(
                   block: block(),
                   onCompleted: ({required bool flawless}) =>
@@ -74,26 +74,17 @@ void main() {
     );
   }
 
-  PianoKeyboardPainter painter(WidgetTester tester) =>
-      tester
-              .widget<CustomPaint>(find.byKey(const Key('buildchord-keyboard')))
-              .painter!
-          as PianoKeyboardPainter;
+  LessonKeyboardPainter painter(WidgetTester tester) =>
+      LessonDriver(tester).keyboard('buildchord-keyboard');
 
-  /// Taps [pitch] on the on-screen keyboard, rebuilding the widget's own
-  /// layout (the widget's own lesson range) to find the key's centre; y=120 is
-  /// the white-only band of the 132 px keyboard.
-  Future<void> tapKey(WidgetTester tester, int pitch) async {
-    final rect = tester.getRect(find.byKey(const Key('buildchord-keyboard')));
-    final range = PianoLayout.lessonRange(const [60, 64, 67]);
-    final layout = PianoLayout(
-      lowPitch: range.low,
-      highPitch: range.high,
-      width: rect.width,
-    );
-    await tester.tapAt(rect.topLeft + Offset(layout.centerX(pitch), 120));
-    await tester.pump();
-  }
+  Future<void> tapKey(WidgetTester tester, int pitch) =>
+      LessonDriver(tester).press('buildchord-keyboard', pitch);
+
+  /// Which notes of the chord are found, in order.
+  List<bool> found(WidgetTester tester) => [
+    for (final disc in tester.widgetList<FoundDisc>(find.byType(FoundDisc)))
+      disc.found,
+  ];
 
   List<int> noteOnPitches() => [for (final n in audio.noteOns) n.pitch];
 
@@ -104,16 +95,20 @@ void main() {
 
     // The prompt and the chord's note names (fr solfège) are shown.
     expect(find.text('Construis do majeur'), findsOneWidget);
-    expect(find.text('Do – Mi – Sol'), findsOneWidget);
+    for (final name in ['do', 'mi', 'sol']) {
+      expect(find.text(name), findsOneWidget);
+    }
+    expect(found(tester), [false, false, false]);
 
     await tapKey(tester, 60);
     expect(noteOnPitches(), [60]);
-    expect(painter(tester).selectedNotes, {60});
+    expect(painter(tester).selected, {60});
+    expect(found(tester), [true, false, false]);
 
     // Tapping again toggles it off — and still sounds.
     await tapKey(tester, 60);
     expect(noteOnPitches(), [60, 60]);
-    expect(painter(tester).selectedNotes, isEmpty);
+    expect(painter(tester).selected, isEmpty);
 
     await tester.pump(const Duration(milliseconds: 350));
     expect(completions, isEmpty);
@@ -128,11 +123,8 @@ void main() {
     await tapKey(tester, 64);
     await tapKey(tester, 67);
 
-    // Validated: the keys show the painter's "correct" state (required ∩
-    // active) and the check mark appears.
-    expect(painter(tester).requiredNotes, {60, 64, 67});
-    expect(painter(tester).activeNotes, {60, 64, 67});
-    expect(find.byIcon(Icons.check_circle), findsOneWidget);
+    expect(painter(tester).correct, {60, 64, 67});
+    expect(found(tester), [true, true, true]);
 
     // The chord is strummed low-to-high after the three tap sounds.
     await tester.pump(const Duration(milliseconds: 250));
@@ -157,11 +149,11 @@ void main() {
 
     // The wrong attempt keeps the selection, flashes only the stray key in
     // the ERROR colour, and never shows a success state.
-    expect(painter(tester).selectedNotes, {60, 64, 65});
-    expect(painter(tester).wrongNotes, {65});
-    expect(painter(tester).activeNotes, isEmpty);
-    expect(painter(tester).requiredNotes, isEmpty);
-    expect(find.byIcon(Icons.check_circle), findsNothing);
+    expect(painter(tester).selected, {60, 64, 65});
+    expect(painter(tester).wrong, {65});
+    expect(painter(tester).correct, isEmpty);
+    // A first miss is not named.
+    expect(find.textContaining('C’était'), findsNothing);
 
     // What was built is strummed, so the error is heard.
     await tester.pump(const Duration(milliseconds: 250));
@@ -170,8 +162,8 @@ void main() {
     // Flash over: the stray left with it, the right picks stayed — the
     // mistake never lingers looking pressed.
     await tester.pump(const Duration(milliseconds: 700));
-    expect(painter(tester).wrongNotes, isEmpty);
-    expect(painter(tester).selectedNotes, {60, 64});
+    expect(painter(tester).wrong, isEmpty);
+    expect(painter(tester).selected, {60, 64});
 
     // Add the right third → completes, but the miss cost flawless.
     await tapKey(tester, 67);
@@ -179,23 +171,63 @@ void main() {
     expect(completions, [false]);
   });
 
-  testWidgets('a MIDI note toggles the selection without an app-synth tap', (
-    tester,
-  ) async {
+  testWidgets(
+    'a MIDI note is added without an app-synth tap, and never taken away',
+    (tester) async {
+      await pump(tester);
+
+      // The instrument already sounds, so no synth tap is layered on top.
+      // (Two pumps: one delivers the stream event, one renders the toggle.)
+      midi.emit(noteOnEvent(60));
+      await tester.pump();
+      await tester.pump();
+      expect(painter(tester).selected, {60});
+      expect(audio.noteOns, isEmpty);
+
+      midi.emit(noteOnEvent(60));
+      await tester.pump();
+      await tester.pump();
+      expect(painter(tester).selected, {60});
+      expect(audio.noteOns, isEmpty);
+    },
+  );
+
+  testWidgets('after a wrong chord, the whole chord played again on the piano '
+      'is right the first time', (tester) async {
     await pump(tester);
+    Future<void> play(List<int> chord) async {
+      for (final pitch in chord) {
+        midi.emit(noteOnEvent(pitch));
+        await tester.pump();
+      }
+      await tester.pump(const Duration(milliseconds: 1500));
+    }
 
-    // The instrument already sounds, so no synth tap is layered on top.
-    // (Two pumps: one delivers the stream event, one renders the toggle.)
-    midi.emit(noteOnEvent(60));
-    await tester.pump();
-    await tester.pump();
-    expect(painter(tester).selectedNotes, {60});
-    expect(audio.noteOns, isEmpty);
+    await play([60, 64, 69]);
+    expect(completions, isEmpty);
+    expect(painter(tester).selected, {60, 64});
 
-    midi.emit(noteOnEvent(60));
-    await tester.pump();
-    await tester.pump();
-    expect(painter(tester).selectedNotes, isEmpty);
-    expect(audio.noteOns, isEmpty);
+    await play([60, 64, 67]);
+    expect(completions, [false]);
+  });
+
+  testWidgets('the second wrong chord names the stray key', (tester) async {
+    await pump(tester);
+    for (final pitch in [60, 64, 65]) {
+      await tapKey(tester, pitch);
+    }
+    await tester.pump(const Duration(seconds: 1));
+    await tapKey(tester, 69);
+    await tester.pump(const Duration(seconds: 1));
+
+    // It stays named, and red, until the next key.
+    expect(find.textContaining('C’était la.'), findsOneWidget);
+    expect(find.textContaining('Il reste à trouver : sol.'), findsOneWidget);
+    expect(painter(tester).wrong, {69});
+    expect(painter(tester).labels[69], 'la');
+    await tapKey(tester, 67);
+    expect(find.textContaining('C’était'), findsNothing);
+    await tester.pump(const Duration(seconds: 2));
+    expect(completions, [false]);
   });
 }

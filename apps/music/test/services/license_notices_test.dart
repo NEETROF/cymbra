@@ -100,4 +100,20 @@ void main() {
       },
     );
   });
+
+  testWidgets('the licence of every bundled text font is listed', (
+    tester,
+  ) async {
+    registerFontLicenseNotices();
+    final entries = await tester.runAsync(
+      () => LicenseRegistry.licenses.toList(),
+    );
+    for (final font in fontLicenceAssetPaths.keys) {
+      final entry = entries!.singleWhere((e) => e.packages.contains(font));
+      expect(
+        entry.paragraphs.map((p) => p.text).join(' '),
+        contains('SIL OPEN FONT LICENSE'),
+      );
+    }
+  });
 }

@@ -35,16 +35,16 @@
       "en": "Feel 6/8 in six steps and two big beats",
       "fr": "Sentir le 6/8 en six pas et deux grands temps",
       "es": "Sentir el 6/8 en seis pasos y dos tiempos grandes",
-      "it": "Sentire il 6/8 in sei passi e due grandi movimenti"
+      "it": "Sentire il 6/8 in sei passi e due grandi tempi"
     },
     "blocks": [
       {
         "type": "text",
         "text": {
-          "en": "6/8 counts six quick eighths per bar, but it flows in two big swaying beats. It's the meter of barcarolles and lullabies.",
-          "fr": "Le 6/8 compte six croches rapides par mesure, mais il coule en deux grands temps qui balancent. C'est la mesure des barcarolles et des berceuses.",
-          "es": "El 6/8 cuenta seis corcheas rápidas por compás, pero fluye en dos tiempos grandes que se mecen. Es el compás de las barcarolas y las canciones de cuna.",
-          "it": "Il 6/8 conta sei crome veloci per battuta, ma scorre in due grandi movimenti che dondolano. È il tempo delle barcarole e delle ninne nanne."
+          "en": "A 6/8 measure has six eighth notes. You feel them as two groups of three, like a lullaby: ONE-two-three, FOUR-five-six.",
+          "fr": "Dans une mesure à 6/8, il y a six croches. On les sent en deux groupes de trois, comme une berceuse : UN-deux-trois, QUATRE-cinq-six.",
+          "es": "En un compás de 6/8 hay seis corcheas. Se sienten en dos grupos de tres, como una canción de cuna: UN-dos-tres, CUATRO-cinco-seis.",
+          "it": "In una battuta di 6/8 ci sono sei crome. Si sentono in due gruppi di tre, come una ninna nanna: UNO-due-tre, QUATTRO-cinque-sei."
         }
       },
       {
@@ -80,10 +80,10 @@
         "beatType": 8,
         "bpm": 100,
         "prompt": {
-          "en": "Tap the six light steps: 'one-two-three, four-five-six', leaning gently on one and four.",
-          "fr": "Tape les six petits pas : « un-deux-trois, quatre-cinq-six », en appuyant doucement sur un et quatre.",
-          "es": "Toca los seis pasitos: 'un-dos-tres, cuatro-cinco-seis', apoyándote suavemente en el uno y el cuatro.",
-          "it": "Batti i sei piccoli passi: 'uno-due-tre, quattro-cinque-sei', appoggiandoti dolcemente su uno e quattro."
+          "en": "Tap the six eighth notes, one on every click: 1-2-3, 4-5-6.",
+          "fr": "Tape les six croches, une à chaque clic : 1-2-3, 4-5-6.",
+          "es": "Toca las seis corcheas, una en cada clic: 1-2-3, 4-5-6.",
+          "it": "Batti le sei crome, una a ogni clic: 1-2-3, 4-5-6."
         }
       },
       {
@@ -96,40 +96,40 @@
         "beatType": 8,
         "bpm": 90,
         "prompt": {
-          "en": "Now feel it in TWO big beats: tap only on 'ONE' and 'FOUR' and let each one sway.",
-          "fr": "Maintenant sens-le en DEUX grands temps : tape seulement sur « UN » et « QUATRE » et laisse balancer.",
-          "es": "Ahora siéntelo en DOS tiempos grandes: toca solo en 'UN' y 'CUATRO' y déjalo mecerse.",
-          "it": "Ora sentilo in DUE grandi movimenti: batti solo su 'UNO' e 'QUATTRO' e lascialo dondolare."
+          "en": "Now tap only on 1 and on 4: those are the two strong beats.",
+          "fr": "Maintenant, tape seulement sur 1 et sur 4 : ce sont les deux temps forts.",
+          "es": "Ahora toca solo en el 1 y en el 4: son los dos tiempos fuertes.",
+          "it": "Ora batti solo su 1 e su 4: sono i due tempi forti."
         }
       },
       {
         "type": "question",
         "prompt": {
-          "en": "How do you feel 6/8 when it flows?",
-          "fr": "Comment sens-tu le 6/8 quand il coule ?",
-          "es": "¿Cómo sientes el 6/8 cuando fluye?",
-          "it": "Come senti il 6/8 quando scorre?"
+          "en": "How many strong beats do you feel in a 6/8 measure?",
+          "fr": "Combien de temps forts sent-on dans une mesure à 6/8 ?",
+          "es": "¿Cuántos tiempos fuertes se sienten en un compás de 6/8?",
+          "it": "Quanti tempi forti si sentono in una battuta di 6/8?"
         },
         "options": [
           {
-            "en": "In two big swaying beats",
-            "fr": "En deux grands temps qui balancent",
-            "es": "En dos tiempos grandes que se mecen",
-            "it": "In due grandi movimenti che dondolano"
+            "en": "Two: 1 and 4",
+            "fr": "Deux : le 1 et le 4",
+            "es": "Dos: el 1 y el 4",
+            "it": "Due: l'1 e il 4"
           },
           {
-            "en": "In six separate little beats",
-            "fr": "En six petits temps séparés",
-            "es": "En seis tiempos pequeños separados",
-            "it": "In sei piccoli movimenti separati"
+            "en": "Six",
+            "fr": "Six",
+            "es": "Seis",
+            "it": "Sei"
           }
         ],
         "answerIndex": 0,
         "feedback": {
-          "en": "Both are real — but the sway comes from the two big beats, three eighths each.",
-          "fr": "Les deux existent — mais le balancement vient des deux grands temps, trois croches chacun.",
-          "es": "Las dos cosas son ciertas, pero el vaivén nace de los dos tiempos grandes, tres corcheas cada uno.",
-          "it": "Sono vere entrambe — ma il dondolio nasce dai due grandi movimenti, tre crome ciascuno."
+          "en": "You can count up to six, but you mostly feel two strong beats: 1 and 4.",
+          "fr": "On peut compter jusqu'à six, mais on sent surtout deux temps forts : 1 et 4.",
+          "es": "Se puede contar hasta seis, pero se sienten sobre todo dos tiempos fuertes: el 1 y el 4.",
+          "it": "Si può contare fino a sei, ma si sentono soprattutto due tempi forti: l'1 e il 4."
         }
       },
       {
@@ -144,19 +144,19 @@
         "beatType": 8,
         "bpm": 90,
         "prompt": {
-          "en": "Half and half: three little steps, then one big swing — 'one-two-three, FOUR…'.",
-          "fr": "Moitié-moitié : trois petits pas, puis un grand balancement — « un-deux-trois, QUATRE… ».",
-          "es": "Mitad y mitad: tres pasitos y luego un gran balanceo: 'un-dos-tres, CUATRO…'.",
-          "it": "Metà e metà: tre piccoli passi, poi un grande slancio: 'uno-due-tre, QUATTRO…'."
+          "en": "Tap on 1, 2, 3 and 4, then count 5 and 6 without tapping.",
+          "fr": "Tape sur 1, 2, 3 et 4, puis compte 5 et 6 sans taper.",
+          "es": "Toca en el 1, el 2, el 3 y el 4, y cuenta 5 y 6 sin tocar.",
+          "it": "Batti su 1, 2, 3 e 4, poi conta 5 e 6 senza battere."
         }
       },
       {
         "type": "text",
         "text": {
-          "en": "6/8: six eighth notes on paper, two big beats in your body. When it sways, you're doing it right.",
-          "fr": "Le 6/8 : six croches sur le papier, deux grands temps dans le corps. Quand ça balance, c'est que tu le joues bien.",
-          "es": "El 6/8: seis corcheas en el papel, dos tiempos grandes en el cuerpo. Cuando se mece, lo estás haciendo bien.",
-          "it": "Il 6/8: sei crome sulla carta, due grandi movimenti nel corpo. Quando dondola, lo stai suonando bene."
+          "en": "6/8: six eighth notes in a measure, in two groups of three. That is what makes it sway.",
+          "fr": "Le 6/8 : six croches par mesure, en deux groupes de trois. C'est ce qui donne l'impression de se balancer.",
+          "es": "El 6/8: seis corcheas por compás, en dos grupos de tres. Eso es lo que da la sensación de mecerse.",
+          "it": "Il 6/8: sei crome per battuta, in due gruppi di tre. È questo che dà la sensazione di dondolare."
         }
       }
     ]

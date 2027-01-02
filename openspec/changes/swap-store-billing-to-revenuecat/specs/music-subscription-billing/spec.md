@@ -88,8 +88,8 @@ unchanged by this requirement until the web channel is routed through the aggreg
 
 ### Requirement: Restore and reconciliation keep the ledger truthful
 
-The app SHALL be able to restore its store purchases at any time through the aggregator SDK and
-then request a plan sync, which re-reads the account's aggregator customer and upserts the ledger.
+An installed app version that sells or restores through the aggregator SDK SHALL be able to
+request a plan sync at any time (newer versions sell nothing, `make-music-free`), which re-reads the account's aggregator customer and upserts the ledger.
 The aggregator's restore policy SHALL be "keep with the original account": a receipt already
 bound to another account is refused by the aggregator, surfaced to the user as a localized
 "belongs to another account" outcome, and MUST NOT move the subscription. A scheduled

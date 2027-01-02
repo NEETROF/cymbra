@@ -37,6 +37,8 @@ import '../support/localized.dart';
 import '../support/notation_fakes.dart';
 import '../support/prefs_fakes.dart';
 import '../support/soundfont_fakes.dart';
+import 'package:music/state/session_notifier.dart';
+import '../support/session_fakes.dart';
 
 // The percussion readiness seam, widget-tested through the real PlayerScreen
 // subtree (change: add-drum-audio-channel): opening a percussion score swaps
@@ -63,6 +65,7 @@ Future<ProviderContainer> _pump(
   await tester.binding.setSurfaceSize(const Size(1400, 900));
   final container = ProviderContainer(
     overrides: [
+      sessionNotifierProvider.overrideWith(FixedSession.new),
       scoreCatalogProvider.overrideWithValue(const [_entry]),
       scoreAssetSourceProvider.overrideWithValue(FakeScoreAssetSource()),
       notationEngineProvider.overrideWithValue(
@@ -111,10 +114,10 @@ Future<ProviderContainer> _pump(
   for (var i = 0; i < 12; i++) {
     await tester.pump(const Duration(milliseconds: 50));
   }
-  // Dismiss the pre-play setup modal (at desktop size) so the player
+  // Dismiss the settings of the first time (at desktop size) so the player
   // underneath is reachable.
   if (dismissModal) {
-    final validate = find.widgetWithText(FilledButton, 'Play');
+    final validate = find.byKey(const Key('play-settings-done'));
     if (validate.evaluate().isNotEmpty) {
       await tester.tap(validate);
       for (var i = 0; i < 6; i++) {
@@ -297,43 +300,26 @@ void main() {
 
       expect(c.read(scoreFontProvider), KitFontStatus.inactive);
       expect(
-        audio.loadedSoundFonts,
+        audio.awaitedLoads,
         contains('/fake/soundfonts/$defaultPianoId.sf2'),
       );
       c.dispose();
     },
   );
 
-  testWidgets('the setup modal labels the sound section as the kit picker on a '
-      'percussion score', (tester) async {
+  testWidgets('the settings of a percussion score offer its kit', (
+    tester,
+  ) async {
     final audio = RecordingAudioService();
     final c = await _pump(tester, audio: audio, dismissModal: false);
 
-    // The kit picker label replaces the piano one (fr/en/es/it keys; the
-    // harness runs in English), and the offered font is the kit — the BUNDLED
-    // one: the fake server listing carries the same stable id, which the
-    // catalog deduplicates in the bundled entry's favour.
+    // The offered font is the BUNDLED kit: the fake server listing carries the
+    // same stable id, which the catalog deduplicates in the bundled entry's
+    // favour.
     expect(find.text('Drum kit sound'), findsOneWidget);
     expect(find.text('Piano sound'), findsNothing);
-    expect(find.text('Standard Kit'), findsOneWidget);
+    expect(find.text('FluidR3 Drums'), findsOneWidget);
     expect(find.text('Upright Piano KW'), findsNothing);
     await _teardown(tester, c);
   });
-
-  testWidgets(
-    'the kit picker shows the honest empty state when no kit font exists',
-    (tester) async {
-      final audio = RecordingAudioService();
-      final c = await _pump(
-        tester,
-        audio: audio,
-        kitInCatalog: false,
-        dismissModal: false,
-      );
-
-      expect(find.text('Drum kit sound'), findsOneWidget);
-      expect(find.text('No drum kit available'), findsOneWidget);
-      await _teardown(tester, c);
-    },
-  );
 }

@@ -3,7 +3,7 @@ layout: ../../layouts/Legal.astro
 title: Termini di utilizzo
 description: I termini che accetti quando crei un account Cymbra o utilizzi i servizi Cymbra.
 lang: it
-updated: 30/08/2026
+updated: 26/12/2026
 frenchOriginal: /cgu
 alternates:
   fr: /cgu
@@ -116,3 +116,12 @@ contenuti, ma interveniamo su segnalazione.
   responsabilità descritte in A.2.
 
 I recapiti dell'editore figurano all'articolo 8.
+
+### A.4 Gratuità
+
+- Cymbra Music è **gratuita**: l'app non propone in vendita né abbonamenti né contenuti.
+- Se un giorno venisse proposta un'offerta a pagamento, sarebbe facoltativa e presentata
+  con il suo prezzo. Nulla ti verrebbe addebitato senza un tuo acquisto.
+- Un abbonamento sottoscritto in precedenza resta valido fino alla fine del periodo
+  pagato. La sua gestione, la disdetta e il rimborso dipendono dallo store che lo ha
+  incassato (App Store, Google Play o Paddle).

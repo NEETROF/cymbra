@@ -17,162 +17,113 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../components/floating_notices.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../services/streak_service.dart';
 import '../state/streak_notifier.dart';
+import '../theme/redesign_theme.dart';
 import 'app_snackbar.dart';
+import 'streak_sheet.dart';
 
-/// Dedicated listener widget for the practice streak (change: add-practice-
-/// streak, tasks 5.2/5.3), mounted near the top of the home subtree.
-///
-/// It renders [child] and owns every streak side effect in one place
-/// (architecture rule 4), rather than scattering `ref.listen` through build
-/// methods:
-///
-/// * the **recovery offer** — when the server reports a broken-but-recoverable
-///   streak, one confirmation asking whether to spend points. Nothing is ever
-///   debited without that explicit yes (design D2), and a "not this time" is
-///   remembered against the offer itself (`streakRecoveryDeclineProvider`)
-///   rather than for the life of this widget — two screens mount this listener,
-///   so a widget-local flag re-asked on every navigation and on every cold
-///   start;
-/// * the **at-risk nudge** — a quiet in-app cue for a live streak with no play
-///   today. This is the only reminder Windows/Linux get (they have no push
-///   token), and it is harmless duplication elsewhere;
-/// * the **outcome** of a confirmed recovery, success or refusal, as a snackbar
-///   whose text is localized (a raw server error is logged, never shown).
-///
-/// The recovery is fired and forgotten (rule 3): this widget never awaits the
-/// notifier's return to decide anything — it reacts to the resulting state.
-class StreakListener extends ConsumerStatefulWidget {
+/// Says how the recovery of a streak went (changes: add-practice-streak,
+/// restyle-music-app).
+class StreakListener extends ConsumerWidget {
   const StreakListener({required this.child, super.key});
 
   final Widget child;
 
   @override
-  ConsumerState<StreakListener> createState() => _StreakListenerState();
-}
-
-class _StreakListenerState extends ConsumerState<StreakListener> {
-  /// Whether the recovery cue has already been raised by THIS listener instance.
-  /// Purely a re-entrancy guard: the offer provider can emit again (a refresh, a
-  /// delivered play) within one mount, and that must not stack a second
-  /// snackbar. Whether the cue should be raised at all is the provider's call —
-  /// and across mounts and launches it is the recorded refusal that answers,
-  /// not this flag.
-  bool _cued = false;
-
-  @override
-  void initState() {
-    super.initState();
-    // `listenManual` + `fireImmediately`: the chip watches the same providers, so
-    // by the time this subtree is (re-)entered the standing may already be
-    // loaded. A plain `ref.listen` in build only sees CHANGES, so a recovery
-    // offer would appear on the very first load and never again.
-    ref.listenManual(streakRecoveryCueDueProvider, fireImmediately: true, (
-      _,
-      due,
-    ) {
-      if (due) _cueRecovery();
-    });
-    ref.listenManual(streakProvider, fireImmediately: true, (previous, next) {
-      final streak = next.valueOrNull;
-      if (streak != null) _maybeNudge(streak);
-      _reportOutcome(previous, next);
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) => widget.child;
-
-  /// Run [action] after the current frame. Every effect here (a dialog, a
-  /// snackbar) mutates the widget tree, and `fireImmediately` can deliver during
-  /// build — so nothing is done inline.
-  void _afterFrame(VoidCallback action) {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) action();
-    });
-  }
-
-  /// Says, unprompted, that a recovery is on the table — and stops there.
-  ///
-  /// It used to open a confirmation (change: make-streak-recovery-reachable).
-  /// The deadline is real and invisible: resuming restarts the run, so the offer
-  /// dies on the next play, and something has to say so or it passes unseen.
-  /// But a modal fires the instant the standing resolves — it interrupts someone
-  /// who came to practise, and closing it to go and play recorded a refusal that
-  /// then destroyed the offer. So it is a cue now, in the same register as the
-  /// at-risk nudge below, pointing at the chip that can actually take the spend.
-  ///
-  /// Nothing here can debit anything. The confirmation lives with the money, in
-  /// the sheet.
-  void _cueRecovery() {
-    final streak = ref.read(streakProvider).valueOrNull;
-    if (_cued || streak == null || !streak.recoverable) return;
-    // Recorded against THIS offer, not this session: the two screens that mount
-    // this listener must not each raise it, and a relaunch inside the same
-    // break must not either.
-    _cued = true;
-    final cue = ref.read(streakRecoveryCueProvider.notifier);
-    unawaited(cue.silence(streak.recoverableStreak));
-    _afterFrame(
-      () => showAppSnackBar(
-        ScaffoldMessenger.of(context),
-        AppLocalizations.of(
-          context,
-        ).streakCueRecoverable(streak.recoverableStreak),
-      ),
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref.listen(
+      streakProvider,
+      (previous, next) => _reportOutcome(context, ref, previous, next),
     );
+    return child;
   }
 
-  void _maybeNudge(StreakView streak) {
-    if (ref.read(streakNudgeShownProvider) || !streak.atRisk) return;
-    ref.read(streakNudgeShownProvider.notifier).mark();
-    _afterFrame(
-      () => showAppSnackBar(
-        ScaffoldMessenger.of(context),
-        AppLocalizations.of(context).streakAtRiskNudge(streak.current),
-      ),
-    );
-  }
-
-  /// Surface the result of a recovery the user confirmed. Only reacts to a
-  /// transition out of `loading` on a spend that was actually started, so an
-  /// ordinary reload — which also passes through `loading` — never reports
-  /// anything.
-  ///
-  /// The marker is armed by [Streak.recover] itself rather than by whoever
-  /// called it: the spend starts in the streak sheet now, and this listener is
-  /// what says how it went (change: make-streak-recovery-reachable).
+  /// Surfaces the result of a recovery the player confirmed. Only a transition
+  /// out of `loading` on a spend that was started counts, so an ordinary reload
+  /// never reports anything.
   void _reportOutcome(
+    BuildContext context,
+    WidgetRef ref,
     AsyncValue<StreakView>? previous,
     AsyncValue<StreakView> next,
   ) {
-    final pending = ref.read(streakRecoveryPendingProvider.notifier);
     final restored = ref.read(streakRecoveryPendingProvider);
     if (restored == 0 || previous is! AsyncLoading) return;
+    final l10n = AppLocalizations.of(context);
+    final String message;
     switch (next) {
       case AsyncData(:final value) when value.playedToday:
-        pending.clear();
-        _afterFrame(
-          () => showAppSnackBar(
-            ScaffoldMessenger.of(context),
-            AppLocalizations.of(context).streakRecovered(restored),
-          ),
-        );
+        message = l10n.streakRecovered(restored);
       case AsyncError(:final error):
-        // Refused (grace window elapsed, balance moved, offline). The cause is
-        // logged; the user sees a localized message, never a gRPC string.
+        // Refused (too late, balance moved, offline). The cause is logged; the
+        // player sees a localized message, never a gRPC string.
         debugPrint('streak recovery failed: $error');
-        pending.clear();
-        _afterFrame(
-          () => showAppSnackBar(
-            ScaffoldMessenger.of(context),
-            AppLocalizations.of(context).streakRecoverFailed,
-          ),
-        );
+        message = l10n.streakRecoverFailed;
       case _:
-        break;
+        return;
     }
+    ref.read(streakRecoveryPendingProvider.notifier).clear();
+    showAppSnackBar(ScaffoldMessenger.of(context), message);
+  }
+}
+
+/// The reminder due now, if any, in the line of the title of the home: the streak is
+/// about to be lost, or can still be saved. It opens no window and spends nothing,
+/// and goes by itself once the player has played.
+///
+/// Drawings: `Refonte-serie-rappel-*`. The one for a broken streak takes the
+/// same shape (spec: "in the same place as the reminder of a streak at risk").
+class StreakReminder extends ConsumerWidget {
+  const StreakReminder({super.key, this.onPlay});
+
+  /// Starts something to play. Without it, the reminder has no "Play" button.
+  final VoidCallback? onPlay;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final streak = ref.watch(streakProvider).valueOrNull;
+    if (streak == null) return const SizedBox.shrink();
+
+    if (ref.watch(streakRecoveryCueDueProvider)) {
+      final run = streak.recoverableStreak;
+      return RedesignTheme(
+        child: ReminderPill(
+          key: const Key('streak-stopped-banner'),
+          icon: Icons.local_fire_department,
+          text: l10n.streakStoppedBanner(run),
+          actionLabel: l10n.streakBannerSee,
+          onAction: () => unawaited(showStreakSheet(context)),
+          // Silences this break only; the window still offers the recovery.
+          onClose: () => unawaited(
+            ref.read(streakRecoveryCueProvider.notifier).silence(run),
+          ),
+        ),
+      );
+    }
+
+    if (streak.atRisk && !ref.watch(streakNudgeShownProvider)) {
+      final nudge = ref.read(streakNudgeShownProvider.notifier);
+      final play = onPlay;
+      return RedesignTheme(
+        child: ReminderPill(
+          key: const Key('streak-reminder-banner'),
+          icon: Icons.local_fire_department,
+          text: l10n.streakKeepToday(streak.current),
+          actionLabel: l10n.streakPlay,
+          onAction: play == null
+              ? null
+              : () {
+                  nudge.mark();
+                  play();
+                },
+          onClose: nudge.mark,
+        ),
+      );
+    }
+    return const SizedBox.shrink();
   }
 }

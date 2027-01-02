@@ -1,0 +1,118 @@
+{
+  "id": "sol-u2-07-mary-had-a-little-lamb",
+  "status": "published",
+  "instrument": "piano",
+  "track": "solfege",
+  "level": "beginner",
+  "unit": "u2",
+  "unitTitle": {
+    "en": "Pulse and rhythm",
+    "fr": "La pulsation et le rythme",
+    "es": "El pulso y el ritmo",
+    "it": "La pulsazione e il ritmo"
+  },
+  "sortOrder": 207,
+  "schemaVersion": 2,
+  "title": {
+    "en": "Your turn",
+    "fr": "À toi de jouer",
+    "es": "Te toca",
+    "it": "Tocca a te"
+  },
+  "content": {
+    "schemaVersion": 2,
+    "id": "sol-u2-07-mary-had-a-little-lamb",
+    "instrument": "piano",
+    "track": "solfege",
+    "level": "beginner",
+    "title": {
+      "en": "Your turn",
+      "fr": "À toi de jouer",
+      "es": "Te toca",
+      "it": "Tocca a te"
+    },
+    "summary": {
+      "en": "Quarters, halves and rests, in time with the metronome.",
+      "fr": "Noires, blanches et silences, en mesure avec le métronome.",
+      "es": "Negras, blancas y silencios, a tiempo con el metrónomo.",
+      "it": "Semiminime, minime e pause, a tempo con il metronomo."
+    },
+    "blocks": [
+      {
+        "type": "text",
+        "text": {
+          "en": "Quarter notes, a half note, a whole note and two rests: Mary Had a Little Lamb has them all. First slowly, with the piano waiting; then with the metronome.",
+          "fr": "Des noires, une blanche, une ronde et deux silences : Mary Had a Little Lamb a tout ça. D’abord lentement avec le piano qui attend, puis avec le métronome.",
+          "es": "Negras, una blanca, una redonda y dos silencios: Mary Had a Little Lamb lo tiene todo. Primero despacio con el piano esperando, luego con el metrónomo.",
+          "it": "Semiminime, una minima, una semibreve e due pause: Mary Had a Little Lamb ha tutto. Prima lentamente con il piano che aspetta, poi con il metronomo."
+        }
+      },
+      {
+        "type": "piece",
+        "score": {
+          "bundled": "mary-had-a-little-lamb"
+        },
+        "hands": "right",
+        "speed": 0.5,
+        "waitMode": true,
+        "metronome": false,
+        "readingAid": "name",
+        "passPct": 60,
+        "title": {
+          "en": "Mary Had a Little Lamb",
+          "fr": "Mary Had a Little Lamb",
+          "es": "Mary Had a Little Lamb",
+          "it": "Mary Had a Little Lamb"
+        },
+        "prompt": {
+          "en": "With your right hand, slowly. The piano waits for each note.",
+          "fr": "Avec la main droite, lentement. Le piano attend chaque note.",
+          "es": "Con la mano derecha, despacio. El piano espera cada nota.",
+          "it": "Con la mano destra, lentamente. Il piano aspetta ogni nota."
+        }
+      },
+      {
+        "type": "text",
+        "text": {
+          "en": "Now the same tune in time, with the metronome clicking the beats. Count the rests as carefully as the notes.",
+          "fr": "Maintenant le même air en mesure, le métronome marquant les temps. Compte les silences aussi soigneusement que les notes.",
+          "es": "Ahora la misma melodía a tiempo, con el metrónomo marcando los pulsos. Cuenta los silencios con tanto cuidado como las notas.",
+          "it": "Ora la stessa melodia a tempo, con il metronomo che segna i battiti. Conta le pause con la stessa cura delle note."
+        }
+      },
+      {
+        "type": "piece",
+        "score": {
+          "bundled": "mary-had-a-little-lamb"
+        },
+        "hands": "right",
+        "speed": 1.0,
+        "waitMode": false,
+        "metronome": true,
+        "readingAid": "name",
+        "passPct": 60,
+        "title": {
+          "en": "Mary Had a Little Lamb",
+          "fr": "Mary Had a Little Lamb",
+          "es": "Mary Had a Little Lamb",
+          "it": "Mary Had a Little Lamb"
+        },
+        "prompt": {
+          "en": "With your right hand, in time, with the metronome. The piano no longer waits for you.",
+          "fr": "Avec la main droite, en rythme, avec le métronome. Le piano ne t’attend plus.",
+          "es": "Con la mano derecha, a tempo, con el metrónomo. El piano ya no te espera.",
+          "it": "Con la mano destra, a tempo, con il metronomo. Il piano non ti aspetta più."
+        }
+      },
+      {
+        "type": "text",
+        "text": {
+          "en": "Rhythm is what makes a tune recognisable. You just proved it.",
+          "fr": "Le rythme, c’est ce qui rend un air reconnaissable. Tu viens de le prouver.",
+          "es": "El ritmo es lo que hace reconocible una melodía. Acabas de demostrarlo.",
+          "it": "Il ritmo è ciò che rende riconoscibile una melodia. L’hai appena dimostrato."
+        }
+      }
+    ]
+  }
+}

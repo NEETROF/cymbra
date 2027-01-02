@@ -27,7 +27,7 @@ and desktop users cannot buy.
 - **Four site pages** (fr + en), each an Astro page with a Vue island:
   - `/redeem` — sign in, enter the code (prefilled from `?code=`), get the campaign name / kind /
     end date, neutral refusals, "open the app" next step;
-  - `/checkout` — the Paddle hosted-checkout page (Paddle.js overlay reading `_ptxn`), no sign-in
+  - ~~`/checkout`~~ (removed by `make-music-free`, its addresses redirect to `/account`) — the Paddle hosted-checkout page (Paddle.js overlay reading `_ptxn`), no sign-in
     needed, and `/checkout/done` telling the user to refresh in the app;
   - `/account` — the current plan, trial, betas, "manage" (web portal URL fetched at request time,
     or the store's own management page for Apple/Google rows), sign out;
@@ -46,8 +46,7 @@ and desktop users cannot buy.
   `web`, session persistence across pages via the refresh cookie, sign-out, no token in JS storage.
 - `site-code-redemption`: the `/redeem` page — prefill, sign-in gate, outcome rendering, neutral
   refusals, rate-limit handling, next-step guidance; no discount, no price.
-- `site-checkout`: the `/checkout` hosted-checkout page (Paddle overlay, sandbox/production by
-  config) and `/checkout/done`.
+- ~~`site-checkout`~~: delivered, then removed by `make-music-free`; its spec is dropped.
 - `site-account`: the `/account` page — plan status, betas, rights-end date, channel-aware manage
   action, sign-out.
 - `platform-web-auth-package`: the shared `packages/web-auth` TypeScript package (Google / Apple

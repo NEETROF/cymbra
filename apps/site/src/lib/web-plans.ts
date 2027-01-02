@@ -1,6 +1,7 @@
 // The site's client for the backend's browser plan routes (`/web/plans/*`, spec
 // `music-plan-web-api`): bearer JSON calls through the shared `fetchJson` helper.
-// Field names are the proto's (snake_case), exactly as `GetMyPlan` answers.
+// Field names are the proto's (snake_case), exactly as `GetMyPlan` answers;
+// its purchase fields are not read, nothing is for sale (change: make-music-free).
 
 import { fetchJson } from "@cymbra/web-auth";
 
@@ -22,9 +23,6 @@ export interface PlanView {
   trial_ends_at: string | null;
   betas: BetaView[];
   managed_on: "apple" | "google" | "web" | null;
-  can_purchase_here: boolean;
-  purchase_channel: string | null;
-  products: string[];
   unlocks: string[];
 }
 
@@ -57,7 +55,6 @@ export interface WebPlansClient {
   /** Erase the caller's own account — irreversible (`POST /web/account/delete`). */
   deleteAccount(accessToken: string): Promise<{ deleted: boolean }>;
   redeem(accessToken: string, code: string): Promise<RedeemView>;
-  checkout(accessToken: string, productId: string): Promise<{ checkout_url: string }>;
   portal(accessToken: string): Promise<{ portal_url: string }>;
 }
 
@@ -70,11 +67,6 @@ export function createWebPlansClient(apiUrl: string): WebPlansClient {
       fetchJson<{ deleted: boolean }>(url("/web/account/delete"), { accessToken, body: {} }),
     redeem: (accessToken, code) =>
       fetchJson<RedeemView>(url("/web/plans/redeem"), { accessToken, body: { code: code.trim() } }),
-    checkout: (accessToken, productId) =>
-      fetchJson<{ checkout_url: string }>(url("/web/plans/checkout"), {
-        accessToken,
-        body: { product_id: productId },
-      }),
     portal: (accessToken) => fetchJson<{ portal_url: string }>(url("/web/plans/portal"), { accessToken }),
   };
 }

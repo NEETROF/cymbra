@@ -1,0 +1,191 @@
+/* Cymbra Music's page in the new app's look (change: restyle-music-page): its light and dark
+   colours, its two typefaces, and the layout of the approved drawing (`design/site/music/`).
+   Everything is under `.music`, the class the layout puts on this page's <body>: the site's other
+   pages keep their own look. The header and the footer are the layout's, recoloured here. */
+
+@font-face {
+  font-family: "Bricolage Grotesque"; src: url("../assets/fonts/BricolageGrotesque.woff2") format("woff2");
+  font-weight: 200 800; font-display: swap;
+}
+@font-face {
+  font-family: "Instrument Sans"; src: url("../assets/fonts/InstrumentSans.woff2") format("woff2");
+  font-weight: 400 700; font-display: swap;
+}
+
+.music {
+  --bg: #e8e4ee; --surface: #faf9fc; --border: #c9c0d6; --text: #1d1726; --muted: #5d5369;
+  --accent: #5b2bc4; --on-accent: #fff; --accent-2: var(--accent);
+  /* The score's paper: light in both themes, as in the app, and so are its inks. */
+  --paper: #fffbf0; --ink: #221c2b; --paper-muted: #655c6b; --staff: #c9bda8; --played: #8d8478;
+  --awaited: #4b1fb0; --note: #1d5fd6; --piano: #7a2333;
+  --display: "Bricolage Grotesque", system-ui, sans-serif;
+  --max: 1220px;
+  color-scheme: light;
+  font: 400 1.125rem/1.55 "Instrument Sans", system-ui, sans-serif;
+  overflow-x: clip;
+}
+@media (prefers-color-scheme: dark) {
+  .music {
+    --bg: #15121b; --surface: #1f1b28; --border: #3d364c; --text: #f5f0e6; --muted: #b8afc2;
+    --accent: #c6abff; --on-accent: #1d1230; --paper: #f7f1e3;
+    color-scheme: dark;
+  }
+}
+
+.music :is(h1, h2, h3) { margin: 0; font-family: var(--display); font-weight: 800; text-wrap: balance; }
+.music h1 { font-size: clamp(2.5rem, 5.6vw, 4.9rem); line-height: 1; letter-spacing: -0.035em; }
+.music h2 { font-size: clamp(2rem, 3.9vw, 3.25rem); line-height: 1.04; letter-spacing: -0.03em; }
+.music h3 { font-size: 1.25rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.01em; }
+.music p { margin: 0; text-wrap: pretty; }
+.music :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+.music .btn {
+  display: inline-flex; align-items: center; min-height: 52px; padding: 0 1.6rem; border: 0; border-radius: 999px;
+  background: var(--surface); color: var(--text); font: 700 1.05rem/1.2 "Instrument Sans", system-ui, sans-serif;
+  cursor: pointer;
+}
+.music .btn:hover { text-decoration: none; opacity: 0.88; }
+.music .btn-primary { background: var(--accent); color: var(--on-accent); }
+.music .btn.discord { background: #5865f2; color: #fff; }
+
+/* The layout's header and footer */
+.music .site-header { position: static; border: 0; background: none; backdrop-filter: none; }
+.music .site-header .container { height: 76px; }
+.music .brand { font: 800 1.5rem/1 var(--display); letter-spacing: -0.02em; }
+.music .nav-links { gap: 1.6rem; font-size: 1rem; font-weight: 500; }
+.music .nav-links .nav-discord { order: 1; }
+.music .nav-links a[aria-current] { color: var(--text); font-weight: 700; }
+.music .site-footer { margin-top: 6rem; }
+
+/* The opening: the promise, then the first bars, stopped on the note the app waits for */
+.music .opening {
+  display: grid; grid-template-columns: 1.35fr 1fr; gap: 1.75rem 4rem; align-items: end;
+  padding-block: 3.25rem 2.75rem;
+}
+.music .opening p { color: var(--muted); font-size: 1.25rem; line-height: 1.5; }
+.music .stores { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.6rem; }
+
+.music .strip {
+  --awaited-x: 610px; /* the awaited note in MusicStaff.astro */
+  --left: max(1.25rem, calc((100vw - 1180px) / 2));
+  --key: 48px;
+  overflow: hidden; padding-top: 34px; background: var(--paper); color: var(--ink);
+}
+.music .run { margin-left: var(--left); }
+.music .staff { display: block; max-width: none; }
+.music .staff .ln { stroke: var(--staff); stroke-width: 1.4; }
+.music .staff .bar { stroke: var(--played); stroke-width: 1.4; }
+.music .staff .stem { stroke: var(--ink); stroke-width: 1.7; }
+.music .staff :is(.ink, .beam) { fill: var(--ink); }
+.music .staff .note { fill: var(--note); }
+.music .staff .done { fill: var(--played); }
+.music .staff .now { fill: #fff; }
+.music .staff .band { fill: var(--awaited); }
+.music .waiting {
+  position: relative; width: max-content; margin: -10px 0 0 var(--awaited-x); translate: -50% 0;
+  padding: 0.5rem 1.25rem; border-radius: 20px; background: var(--awaited); color: #fff; font-weight: 700;
+}
+.music .keys {
+  display: flex; gap: 2px; width: max-content; height: 120px; margin-top: 30px; padding-top: 6px;
+  /* The awaited key's middle, 33.5 keys from the left, sits under the awaited note. */
+  margin-left: calc(var(--left) + var(--awaited-x) - 33.5 * var(--key) + 1px);
+  border-top: 5px solid var(--piano); background: var(--ink);
+}
+.music .keys b {
+  position: relative; display: flex; align-items: end; justify-content: center; flex: 0 0 calc(var(--key) - 2px);
+  padding-bottom: 9px; border-radius: 0 0 7px 7px; background: #fbf7ec; color: #fff; font-size: 1rem;
+}
+.music .keys .black::after {
+  content: ""; position: absolute; z-index: 1; top: -6px; right: -15px; width: 28px; height: 74px;
+  border-radius: 0 0 5px 5px; background: #1b1621;
+}
+.music .keys .awaited { background: var(--awaited); }
+
+/* The blocks */
+.music .block { padding-top: 6.5rem; }
+.music .head { max-width: 760px; margin-bottom: 1.6rem; }
+.music .head p { margin-top: 1.1rem; color: var(--muted); font-size: 1.12rem; }
+.music :is(.capture img, .film video) {
+  display: block; width: 100%; height: auto; border-radius: 22px;
+  box-shadow: 0 0 0 1px var(--border), 0 30px 60px -30px rgb(29 23 38 / 0.33);
+}
+.music figure { position: relative; margin: 0; }
+.music .film .btn { position: absolute; left: 1.5rem; bottom: 1.5rem; background: var(--awaited); color: #fff; }
+.music .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1.75rem; margin-top: 2.5rem; }
+.music figcaption { margin-top: 0.9rem; color: var(--muted); }
+.music figcaption b { display: block; color: var(--text); font: 700 1.15rem/1.4 var(--display); }
+
+.music .beside { display: grid; grid-template-columns: 5fr 7fr; gap: 4rem; align-items: center; }
+.music .beside.mirrored { grid-template-columns: 7fr 5fr; }
+.music .mirrored > :first-child { order: 2; }
+.music dl { margin: 1.75rem 0 0; }
+.music dt {
+  padding-top: 0.9rem; border-top: 1px solid var(--border);
+  font: 700 1.15rem/1.3 var(--display); letter-spacing: -0.01em;
+}
+.music dd { margin: 3px 0 1rem; color: var(--muted); }
+
+.music .catalogue { margin-top: 6.5rem; padding-top: 5.5rem; overflow: hidden; background: var(--paper); color: var(--ink); }
+.music .catalogue .container { display: grid; grid-template-columns: 1fr 1fr; gap: 1.9rem 4rem; }
+.music .catalogue h2 { display: contents; }
+.music .count {
+  grid-column: 1 / -1; color: var(--awaited); font-size: clamp(5.2rem, 17vw, 14.5rem); line-height: 0.82;
+  letter-spacing: -0.06em; white-space: nowrap;
+}
+/* French alone has a space after the 1, which the tight setting relies on. */
+.music .count:not(:lang(fr)) { letter-spacing: -0.025em; }
+.music .what { font-size: clamp(1.7rem, 2.8vw, 2.3rem); text-wrap: balance; }
+.music .catalogue p { color: var(--paper-muted); }
+.music .catalogue .capture { grid-column: 1 / -1; margin: 1.4rem 0 -90px; }
+.music .catalogue .capture img { border-radius: 22px 22px 0 0; box-shadow: 0 -1px 0 1px #e2d8c4; }
+
+/* Installing: the store columns, then the island's two (its wrapper lays out nothing) */
+.music .install {
+  display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 2.1rem; border-top: 1px solid var(--border);
+}
+.music .install-desktop { display: contents; }
+.music .install > div:not(.install-desktop), .music .install-desktop > div { min-width: 0; padding: 1.4rem 1.5rem 0 0; }
+.music .install p { margin: 4px 0 1rem; color: var(--muted); font-size: 1rem; }
+.music .install .btn { min-height: 46px; padding: 0 1.25rem; font-size: 1rem; }
+.music .install details { margin: -0.9rem 0 1rem; color: var(--muted); font-size: 0.95rem; }
+.music .install summary { width: max-content; text-decoration: underline; cursor: pointer; list-style: none; }
+.music .install summary::-webkit-details-marker { display: none; }
+.music .install details a { color: var(--accent); font-weight: 600; }
+.music .install details p { margin: 0.5rem 0 0; font-size: inherit; }
+.music .install ul { margin: 0.6rem 0; padding-left: 1.1rem; }
+.music .install code { overflow-wrap: anywhere; font-size: 0.8rem; }
+.music .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5rem; margin-top: 4.5rem; }
+.music .facts p { margin-top: 6px; color: var(--muted); }
+
+.music .closing { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 1.75rem; padding-top: 6.5rem; }
+.music .closing section { padding: 2.25rem; border-radius: 28px; background: var(--surface); }
+.music .closing h2 { font-size: 1.9rem; }
+.music .closing p { margin-top: 0.75rem; color: var(--muted); }
+.music .closing p a { color: var(--accent); font-weight: 600; text-decoration: underline; }
+.music .closing .btn { margin-top: 1.5rem; }
+
+@media (max-width: 820px) {
+  .music { font-size: 1.0625rem; }
+  .music .site-header .container { height: 64px; }
+  .music .opening { grid-template-columns: 1fr; padding-block: 1.6rem 2.1rem; }
+  .music .opening p { font-size: 1.12rem; }
+  .music .stores .btn { flex: 1 1 100%; justify-content: center; }
+  .music .strip { --left: calc(60vw - var(--awaited-x)); --key: 42px; }
+  .music .keys { height: 104px; }
+  .music .keys .black::after { right: -13px; width: 24px; height: 58px; }
+  .music .block { padding-top: 4.75rem; }
+  .music .beside, .music .beside.mirrored, .music .pair, .music .facts { grid-template-columns: 1fr; gap: 1.9rem; }
+  .music .mirrored > :first-child { order: 0; }
+  .music :is(.capture img, .film video) { border-radius: 14px; }
+  .music .film .btn { position: static; width: 100%; margin-top: 1rem; justify-content: center; }
+  .music .catalogue { margin-top: 4.75rem; padding-top: 3.75rem; }
+  .music .catalogue .container { grid-template-columns: 1fr; gap: 1rem; }
+  .music .catalogue .capture { margin: 1rem 0 -24px; }
+  .music .catalogue .capture img { border-radius: 14px 14px 0 0; }
+  .music .install { grid-template-columns: 1fr; }
+  .music .install > div:not(.install-desktop), .music .install-desktop > div { padding: 1.1rem 0; border-bottom: 1px solid var(--border); }
+  .music .install details { margin-top: -0.5rem; }
+  .music .facts { margin-top: 3.25rem; }
+  .music .closing { padding-top: 3.75rem; }
+  .music .closing section { padding: 1.6rem; }
+}

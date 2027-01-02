@@ -12,52 +12,56 @@ Learn piano and drums
 
 ## Short description  (Play ≤80)
 
-Learn piano and drums by playing real sheet music, with instant feedback.
+Learn piano and drums by playing real pieces, at your own pace.
 
 ## Promotional text  (App Store ≤170)
 
-Load real sheet music, connect your MIDI keyboard or electronic drum kit — or play on screen — and let Cymbra guide you note by note, at your own pace.
+Plug in your keyboard or electronic drum kit, pick a piece and play. Cymbra waits for you at every note, tells you what is right and helps you review your mistakes.
 
 ## Keywords  (App Store ≤100, comma-separated, no spaces)
 
-drums,drum kit,percussion,sheet music,MIDI,keyboard,notation,synthesia,practice,songs,lessons,tutor
+sheet music,MIDI,keyboard,lessons,beginner,songs,rhythm,practice,notes,staff,percussion,reading
 
 ## Full description  (App Store ≤4000 · Play ≤4000)
 
-Cymbra Music turns your device into an interactive piano tutor. Load real sheet music and play along — on a connected MIDI keyboard or by following on screen — while Cymbra listens and guides you note by note.
+Learn piano and drums by playing real pieces. Plug in your instrument and pick a score: Cymbra waits for you, listens to you and shows you your progress.
 
-WATCH THE MUSIC YOUR WAY
-• Standard staff notation for reading practice
-• Synthesia-style falling notes (waterfall) for quick learning
-• Switch views anytime
+PLAY AT YOUR OWN PACE
+• “Wait for me” pauses the music until you play the right note
+• Slow the piece down, or work on one hand at a time
+• Pick a few bars and repeat them
+• Three views for the piano: falling notes, a scrolling staff or the full score
 
-LEARN AT YOUR OWN PACE
-• Wait Mode pauses until you play the right note — no pressure, no falling behind
-• Practice hands separately or together, with left/right hand colour coding
-• Built-in metronome to lock in your timing
+THREE PIECES AT A TIME
+• Keep three pieces in progress, so that you really finish them
+• From 60%, the place is free for a new piece
+• The pieces you have played stay there, to replay whenever you like
 
-SEE YOUR PROGRESS
-• Real-time scoring rates your accuracy and timing
-• Gamified feedback and a session summary after every run
+UNDERSTAND YOUR MISTAKES
+• A clear summary at the end of every piece
+• Review your playing note by note on the score
+• Work on the bars to improve straight away
 
-PLAY THE DRUMS TOO
-• Real drum parts, read on the staff or on an animated kit
-• Tap the kit on screen, or play your electronic drum kit
-• Map your pads once — Cymbra calibrates to the piece you load
-• Isolate one kit piece to drill a groove, scored like any other run
+A PATH TO READ MUSIC
+• Short lessons, from your first notes to chords
+• A daily session, with lessons and a piece
+• A two-minute test to start in the right place
 
-A GROWING LIBRARY
-• Bundled public-domain scores, sorted from beginner to advanced
-• Choose from high-quality piano sounds, or import your own SoundFont
+DRUMS TOO
+• A stage view, as if you were sitting behind the kit
+• Missing a cymbal or a tom? It does not count against you
+• Play your electronic drum kit, or tap the screen
 
-Connect any USB MIDI keyboard or electronic drum kit, or play along on screen. Available in English, French, Italian and Spanish.
+A LARGE CATALOGUE
+• More than 1,500 piano scores, and drum grooves, with an account
+• Filters by level, rhythm, tempo or composer
+• Add your own scores and sort them into collections
+• Pieces included in the app, to play without Internet
 
-Start playing today — the best way to learn music is to play it.
+Cymbra works with a USB MIDI keyboard or electronic drum kit. No instrument at hand? Play on the screen.
 
-SUBSCRIPTION
-Cymbra Premium is an auto-renewable subscription. Payment is charged to your store
-account and renews unless it is cancelled at least 24 hours before the end of the
-period. Manage or cancel it in your store account settings.
+In English, French, Spanish and Italian. Light or dark theme.
+
 Terms of Use (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Privacy Policy: https://cymbra.app/en/privacy/
 

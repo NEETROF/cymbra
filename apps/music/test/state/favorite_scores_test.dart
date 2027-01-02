@@ -27,6 +27,12 @@ import 'package:music/state/score_catalog.dart';
 import 'package:music/state/session_notifier.dart';
 
 class _FakeCatalog extends Fake implements CatalogService {
+  @override
+  Future<List<ComposerSuggestion>> suggestComposers(
+    String text, {
+    ScoreInstrument? instrument,
+  }) async => const [];
+
   _FakeCatalog({this.saved = const [], this.throws = false});
   final List<CatalogHit> saved;
   final bool throws;
@@ -99,16 +105,9 @@ void main() {
     return c;
   }
 
-  test('a successful fetch writes the snapshot and sweeps orphans', () async {
+  test('a successful fetch writes the snapshot', () async {
     final store = FavoritesIndexStore(_FakePrefs());
     final cache = InMemoryOfflineScoreCache();
-    await cache.write(
-      'catalog:keep',
-      _bytes(),
-      etag: 'e',
-    ); // a favorite's bytes
-    await cache.write('catalog:orphan', _bytes(), etag: 'e'); // not a favorite
-
     final c = build(
       catalog: _FakeCatalog(saved: [_hit('keep', 'Keep')]),
       upload: _FakeUpload(),
@@ -120,9 +119,6 @@ void main() {
     expect(favorites.map((e) => e.catalogId), ['keep']);
     // Snapshot persisted (metadata only).
     expect((await store.read('u1')).map((e) => e.catalogId), ['keep']);
-    // Orphan cache file swept; the favorite's bytes kept.
-    expect(await cache.has('catalog:orphan'), isFalse);
-    expect(await cache.has('catalog:keep'), isTrue);
   });
 
   test('offline: falls back to the last-known-good snapshot', () async {

@@ -125,10 +125,6 @@ dependencies:
   # DST correctly — the backend requires an IANA name. Behind the injectable
   # `timezoneServiceProvider` seam (change: add-push-notifications).
   flutter_timezone: ^3.0.1
-  # Store aggregator SDK (RevenueCat: StoreKit 2 / Play Billing behind it) —
-  # behind the injectable `storeClientProvider` seam (`RcSdk` sub-seam), so no
-  # widget or notifier imports it (change: swap-store-billing-to-revenuecat).
-  purchases_flutter: ^10.9.0
 
   # Keeps the device's screen lit while a play surface is open (change:
   # keep-play-surfaces-awake). Every OS measures idle time in TOUCH events, and
@@ -140,6 +136,7 @@ dependencies:
   # Pinned to 1.x by the `win32` 5.x that file_picker/flutter_secure_storage
   # already pin, not by choice.
   wakelock_plus: ^1.3.3
+  desktop_drop: ^0.8.4
 
 dev_dependencies:
   flutter_test:
@@ -166,6 +163,10 @@ dev_dependencies:
   freezed: ^3.0.0
   riverpod_lint: ^2.6.5
   custom_lint: ^0.7.0
+  # Component checks: styling written in a screen, structures written twice.
+  # See its README; the older findings are in component_baseline.json.
+  cymbra_lints:
+    path: ../../packages/cymbra_lints
   # Default test-double: mockito with generated mocks (@GenerateNiceMocks +
   # build_runner). See the `flutter-testing` skill.
   mockito: ^5.4.4
@@ -251,13 +252,13 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
-  # Bundled public-domain MusicXML scores, grouped by practice level. See
-  # assets/scores/CREDITS.md for sources/licences. The directory entries pick up
+  # Bundled MusicXML scores: the pieces included in the app, then those only the
+  # lessons use. See assets/scores/CREDITS.md for sources/licences. The directory entries pick up
   # every file beneath them, so new scores need no further pubspec change.
   assets:
+    - assets/scores/included/
     - assets/scores/beginner/
     - assets/scores/intermediate/
-    - assets/scores/advanced/
     # Bundled CC0 piano SoundFont rendered by the Rust audio synth. Only the
     # .sf2 is shipped; the licence/readme/credits live beside it in the repo
     # (see assets/soundfonts/CREDITS.md) but are not bundled into the app.
@@ -269,6 +270,10 @@ flutter:
     # snapshot so a fresh clone still bundles it; regenerate after touching
     # apps/music/rust's dependencies. See lib/services/license_notices.dart.
     - assets/generated/rust_licenses.json
+    # Licences of the text fonts below, shown on the same screen.
+    - assets/fonts/OFL.txt
+    - assets/fonts/BricolageGrotesque-OFL.txt
+    - assets/fonts/InstrumentSans-OFL.txt
 
   # Bravura — the reference SMuFL music font (Steinberg, SIL OFL 1.1). Used by
   # the notation painters to draw real engraving glyphs (note heads, clefs,
@@ -277,6 +282,15 @@ flutter:
     - family: Bravura
       fonts:
         - asset: assets/fonts/Bravura.otf
+    # Titles and texts of the redesign (change: restyle-music-app), SIL OFL 1.1.
+    # Variable fonts, taken unchanged from github.com/google/fonts (`ofl/`);
+    # bundled because guests are fully offline. One file holds every weight.
+    - family: Bricolage Grotesque
+      fonts:
+        - asset: assets/fonts/BricolageGrotesque.ttf
+    - family: Instrument Sans
+      fonts:
+        - asset: assets/fonts/InstrumentSans.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:

@@ -17,6 +17,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../components/paper_actions.dart';
 import '../courses/course_manifest.dart';
 import '../courses/lesson_pitch.dart';
 import '../courses/lesson_rhythm.dart';
@@ -24,9 +25,11 @@ import '../courses/lesson_sounder.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../services/audio_service.dart';
 import '../state/note_label.dart' show NoteFigure;
-import '../theme/cymbra_theme.dart';
+import '../theme/cymbra_metrics.dart';
+import '../theme/cymbra_tokens.dart';
+import '../theme/cymbra_type.dart';
+import 'lesson_frame.dart';
 import 'lesson_staff.dart';
-import 'reading_aid.dart' show namingConventionOf;
 
 /// A course `placeNote` step (change: add-notation-courses, schema v2): the
 /// learner is named a note and taps its position on the staff. Targets are
@@ -40,6 +43,8 @@ import 'reading_aid.dart' show namingConventionOf;
 /// tapped natural as an error-tinted ghost (never a success colour) and marks
 /// the run non-flawless. [onCompleted] fires exactly once, after the
 /// completion convention (check mark, chime, short pause).
+///
+/// Drawings: `Refonte-lecon-placer-*`.
 class PlaceNoteView extends ConsumerStatefulWidget {
   const PlaceNoteView({
     super.key,
@@ -160,86 +165,66 @@ class _PlaceNoteViewState extends ConsumerState<PlaceNoteView> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final lang = Localizations.localeOf(context).languageCode;
-    final naming = namingConventionOf(context);
     final prompt = resolveInline(widget.block.prompt, lang);
     final target = _targets[_index];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                prompt.isEmpty ? l10n.lessonYourTurn : prompt,
-                style: const TextStyle(
-                  color: CymbraColors.onSurface,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-            if (_done)
-              const Icon(Icons.check_circle, color: CymbraColors.tertiary),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Container(
-              key: const Key('placenote-target'),
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
-              decoration: BoxDecoration(
-                color: CymbraColors.surfaceContainerHigh,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Text(
-                target.name.label(
-                  solfege: naming.solfege,
-                  frenchRe: naming.frenchRe,
-                ),
-                style: const TextStyle(
-                  color: CymbraColors.onSurface,
-                  fontSize: 24,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-            IconButton(
-              key: const Key('placenote-listen'),
-              tooltip: l10n.lessonListen,
-              icon: const Icon(Icons.volume_up, color: CymbraColors.primary),
-              onPressed: () => _sounder.tap(target.midi),
-            ),
-            const Spacer(),
-            for (var i = 0; i < _targets.length; i++)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 3),
-                child: Container(
-                  key: Key('placenote-dot-$i'),
-                  width: 10,
-                  height: 10,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: i < _placed.length
-                        ? CymbraColors.tertiary
-                        : i == _placed.length
-                        ? CymbraColors.primary
-                        : CymbraColors.surfaceContainerHighest,
-                  ),
-                ),
-              ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        LessonStaff(
+    return LessonFrame(
+      prompt: prompt.isEmpty ? l10n.lessonYourTurn : prompt,
+      // Clear of the footer, whose note to place needs room of its own.
+      body: Padding(
+        padding: EdgeInsets.only(bottom: context.metrics.compact ? 58 : 92),
+        child: LessonStaff(
           clef: widget.block.clef,
+          scale: LessonStaffScale.placing,
+          places: _targets.length,
+          labels: true,
           elements: List.of(_placed),
-          elementColors: {
-            for (var i = 0; i < _placed.length; i++) i: CymbraColors.tertiary,
-          },
+          marks: {for (var i = 0; i < _placed.length; i++) i: StaffMark.right},
           ghost: _ghost,
-          ghostColor: CymbraColors.error.withValues(alpha: 0.7),
           onTapStep: _onTapStep,
+        ),
+      ),
+      footer: _NowNote(
+        name: lessonNoteName(context, target.name),
+        onListen: () => _sounder.tap(target.midi),
+      ),
+    );
+  }
+}
+
+/// The note to place now, and how it sounds.
+class _NowNote extends StatelessWidget {
+  const _NowNote({required this.name, required this.onListen});
+
+  final String name;
+  final VoidCallback onListen;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final compact = context.metrics.compact;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: compact ? 10 : 18,
+      children: [
+        Flexible(
+          child: Semantics(
+            liveRegion: true,
+            child: Text(
+              l10n.lessonNowNote(name),
+              key: const Key('placenote-target'),
+              style: context.type.title(
+                compact ? TitleSize.s20 : TitleSize.s34,
+                weight: FontWeight.w700,
+                color: context.tokens.accent,
+              ),
+            ),
+          ),
+        ),
+        RoundAction(
+          key: const Key('placenote-listen'),
+          icon: Icons.volume_up,
+          label: l10n.lessonListen,
+          onPressed: onListen,
         ),
       ],
     );

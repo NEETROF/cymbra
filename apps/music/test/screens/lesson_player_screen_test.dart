@@ -17,17 +17,23 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:music/courses/course_manifest.dart';
 import 'package:music/l10n/gen/app_localizations.dart';
+import 'package:music/painters/figures_painter.dart';
 import 'package:music/screens/lesson_player_screen.dart';
 import 'package:music/services/audio_service.dart';
 import 'package:music/services/course_catalog_service.dart';
 import 'package:music/services/midi_service.dart';
 import 'package:music/services/preferences_service.dart';
 import 'package:music/src/rust/api/midi.dart' show MidiEvent, MidiEventKind;
+import 'package:music/state/app_area.dart';
 import 'package:music/state/course_completion_notifier.dart';
+import 'package:music/state/note_label.dart' show NoteFigure;
+import 'package:music/theme/cymbra_tokens.dart';
 import 'package:music/widgets/keep_screen_awake.dart';
 
 import '../support/fakes.dart';
 import '../support/prefs_fakes.dart';
+import 'package:music/state/session_notifier.dart';
+import '../support/session_fakes.dart';
 
 class _FakeService implements CourseCatalogService {
   _FakeService(this.manifests, {this.listings = const []});
@@ -80,6 +86,7 @@ void main() {
     addTearDown(midi.close);
     final container = ProviderContainer(
       overrides: [
+        sessionNotifierProvider.overrideWith(FixedSession.new),
         courseCatalogServiceProvider.overrideWithValue(
           _FakeService(manifests, listings: listings),
         ),
@@ -89,6 +96,8 @@ void main() {
       ],
     );
     addTearDown(container.dispose);
+    // Known before the lesson opens, as from the path.
+    container.listen(courseCompletionProvider, (_, _) {});
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
@@ -124,7 +133,7 @@ void main() {
       // feedback deserves to be read).
       await tester.tap(find.byKey(const Key('lesson-option-0')));
       await tester.pumpAndSettle();
-      expect(find.text('Correct!'), findsOneWidget);
+      expect(find.text('Up a semitone.'), findsOneWidget);
       expect(
         tester
             .widget<FilledButton>(find.byKey(const Key('lesson-next')))
@@ -142,16 +151,16 @@ void main() {
       // Finishing marks the course completed and celebrates before returning.
       await tester.tap(find.byKey(const Key('lesson-next')));
       await tester.pumpAndSettle();
-      expect(find.text('Lesson complete!'), findsOneWidget);
+      expect(find.text('Lesson complete'), findsOneWidget);
       // The question counted as this run's one gated exercise — first try.
-      expect(find.text('1 of 1 right on the first try'), findsOneWidget);
+      expect(find.text('1 of 1 exercises right first time'), findsOneWidget);
       expect(
         container.read(courseCompletionProvider).isCompleted('c1'),
         isTrue,
       );
       await tester.tap(find.byKey(const Key('lesson-celebration-close')));
       await tester.pumpAndSettle();
-      expect(find.text('open'), findsOneWidget); // back on the launcher
+      expect(find.byType(LessonPlayerScreen), findsNothing);
     },
   );
 
@@ -187,7 +196,7 @@ void main() {
     // Skipping earned no first-try credit: 0 of 1.
     await tester.tap(find.byKey(const Key('lesson-next')));
     await tester.pumpAndSettle();
-    expect(find.text('0 of 1 right on the first try'), findsOneWidget);
+    expect(find.text('0 of 1 exercises right first time'), findsOneWidget);
     await tester.tap(find.byKey(const Key('lesson-celebration-close')));
     await tester.pumpAndSettle();
   });
@@ -212,6 +221,7 @@ void main() {
       addTearDown(midi.close);
       final container = ProviderContainer(
         overrides: [
+          sessionNotifierProvider.overrideWith(FixedSession.new),
           courseCatalogServiceProvider.overrideWithValue(
             _FakeService(
               const {'c1': gated, 'c2': next},
@@ -264,7 +274,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Last step satisfied → celebration with full first-try credit.
-      expect(find.text('1 of 1 right on the first try'), findsOneWidget);
+      expect(find.text('1 of 1 exercises right first time'), findsOneWidget);
 
       // One tap chains straight into the next lesson.
       await tester.tap(find.byKey(const Key('lesson-celebration-next')));
@@ -272,6 +282,76 @@ void main() {
       expect(find.text('Second lesson body.'), findsOneWidget);
     },
   );
+
+  group('what the lesson ends', () {
+    CourseListing listing(int i, String unit) => CourseListing(
+      id: 'c$i',
+      schemaVersion: 2,
+      sortOrder: i,
+      unit: unit,
+      unitTitle: {'en': 'Unit $unit'},
+      title: {'en': 'Lesson $i'},
+    );
+    const manifest = '''
+{"schemaVersion": 2, "id": "c1", "title": {"en": "Lesson 1"},
+ "blocks": [{"type": "text", "text": {"en": "Body."}}]}
+''';
+
+    Future<ProviderContainer> finish(
+      WidgetTester tester, {
+      required List<String> completed,
+      required List<CourseListing> listings,
+    }) async {
+      final container = await pump(
+        tester,
+        FakePreferencesService({
+          'courses.completed.v1':
+              '[${completed.map((id) => '"$id"').join(',')}]',
+        }),
+        manifests: const {'c1': manifest},
+        listings: listings,
+      );
+      await tester.tap(find.byKey(const Key('lesson-next')));
+      await tester.pumpAndSettle();
+      return container;
+    }
+
+    final two = [listing(1, 'a'), listing(2, 'a'), listing(3, 'b')];
+
+    testWidgets('nothing more, while the unit goes on', (tester) async {
+      await finish(tester, completed: const [], listings: two);
+      expect(find.text('Lesson complete'), findsOneWidget);
+    });
+
+    testWidgets('its unit, and the next one follows', (tester) async {
+      await finish(
+        tester,
+        completed: const ['c2'],
+        listings: [listing(0, 'z'), ...two],
+      );
+      expect(find.text('Chapter complete'), findsOneWidget);
+      expect(find.textContaining('Unit a'), findsWidgets);
+    });
+
+    testWidgets('only itself, once the unit was finished', (tester) async {
+      await finish(tester, completed: const ['c1', 'c2'], listings: two);
+      expect(find.text('Lesson complete'), findsOneWidget);
+    });
+
+    testWidgets('the path, and the catalogue is next', (tester) async {
+      final container = await finish(
+        tester,
+        completed: const ['c2', 'c3'],
+        listings: two,
+      );
+      expect(find.text('Path complete'), findsOneWidget);
+      container.listen(currentAreaProvider, (_, _) {});
+      await tester.tap(find.byKey(const Key('lesson-celebration-next')));
+      await tester.pumpAndSettle();
+      expect(container.read(currentAreaProvider), AppArea.catalogue);
+      expect(find.byType(LessonPlayerScreen), findsNothing);
+    });
+  });
 
   testWidgets('a wrong answer still opens the gate — kindness over drilling', (
     tester,
@@ -282,7 +362,7 @@ void main() {
     expect(find.byKey(const Key('lesson-next')), findsNothing);
     await tester.tap(find.byKey(const Key('lesson-option-1'))); // wrong
     await tester.pumpAndSettle();
-    expect(find.text('Not quite — keep going.'), findsOneWidget);
+    expect(find.textContaining('Not quite — keep going.'), findsOneWidget);
     // Answering — even wrongly — is enough to continue.
     expect(
       tester
@@ -292,11 +372,143 @@ void main() {
     );
   });
 
+  testWidgets('an exercise done again keeps the result of its first try', (
+    tester,
+  ) async {
+    const manifest = '''
+{
+  "schemaVersion": 2, "id": "c1", "title": {"en": "Again"},
+  "blocks": [
+    {"type": "nameNote", "notes": ["C4"]},
+    {"type": "text", "text": {"en": "The end."}}
+  ]
+}
+''';
+    await pump(
+      tester,
+      FakePreferencesService(),
+      manifests: const {'c1': manifest},
+    );
+    Future<void> name(int answer) async {
+      await tester.tap(find.byKey(Key('namenote-chip-$answer')));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+    }
+
+    await name(1); // wrong
+    await name(0);
+    expect(find.text('The end.'), findsOneWidget);
+    await tester.tap(find.byTooltip('Previous step'));
+    await tester.pumpAndSettle();
+    await name(0);
+    expect(find.text('The end.'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('lesson-next')));
+    await tester.pumpAndSettle();
+    expect(find.text('0 of 1 exercises right first time'), findsOneWidget);
+  });
+
+  testWidgets('the notes of a question stand over their answers, and the right '
+      'one lights up', (tester) async {
+    const manifest = '''
+{
+  "schemaVersion": 2, "id": "c1", "title": {"en": "Longest"},
+  "blocks": [
+    {"type": "question", "prompt": {"en": "Which is longest?"},
+     "options": [{"en": "Quarter"}, {"en": "Whole"}, {"en": "Half"}],
+     "figures": ["quarter", "whole", "half"], "answerIndex": 1}
+  ]
+}
+''';
+    await pump(
+      tester,
+      FakePreferencesService(),
+      manifests: const {'c1': manifest},
+    );
+    List<(NoteFigure, Color)> notes() =>
+        (tester
+                    .widget<CustomPaint>(
+                      find.byKey(const Key('question-figures')),
+                    )
+                    .painter!
+                as FiguresPainter)
+            .figures;
+    double left(int answer) =>
+        tester.getTopLeft(find.byKey(Key('lesson-option-$answer'))).dx;
+    const figures = [NoteFigure.quarter, NoteFigure.whole, NoteFigure.half];
+    final shown = [0, 1, 2]..sort((a, b) => left(a).compareTo(left(b)));
+    expect(
+      [for (final note in notes()) note.$1],
+      [for (final answer in shown) figures[answer]],
+    );
+    expect({for (final note in notes()) note.$2}, hasLength(1));
+
+    await tester.tap(find.byKey(const Key('lesson-option-0'))); // wrong
+    await tester.pumpAndSettle();
+    final success = tester
+        .element(find.byKey(const Key('question-figures')))
+        .tokens
+        .success;
+    expect(
+      [
+        for (final (figure, ink) in notes())
+          if (ink == success) figure,
+      ],
+      [NoteFigure.whole],
+    );
+  });
+
   testWidgets('the lesson player holds the screen awake', (tester) async {
     await pump(tester, FakePreferencesService());
 
     // Interactive blocks are answered on the instrument (change:
     // keep-play-surfaces-awake).
     expect(find.byType(KeepScreenAwake), findsOneWidget);
+  });
+
+  testWidgets('the cross leaves at any time, and the arrow goes back', (
+    tester,
+  ) async {
+    await pump(tester, FakePreferencesService());
+    expect(find.byTooltip('Previous step'), findsNothing);
+    await tester.tap(find.byKey(const Key('lesson-next')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Previous step'));
+    await tester.pumpAndSettle();
+    expect(find.text('The staff has five lines.'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('lesson-leave')));
+    await tester.pumpAndSettle();
+    expect(find.text('open'), findsOneWidget);
+  });
+
+  testWidgets('a picture that cannot be shown never stops the lesson', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      FakePreferencesService(),
+      manifests: const {
+        'c1': '''
+{
+  "schemaVersion": 2, "id": "c1", "title": {"en": "Pictures"},
+  "blocks": [
+    {"type": "image", "url": {"en": "https://example.invalid/a.png"},
+     "caption": {"en": "A grand piano"}},
+    {"type": "video", "url": {"en": "https://example.invalid/a.mp4"},
+     "caption": {"en": "Both hands"}},
+    {"type": "text", "text": {"en": "All done."}}
+  ]
+}
+''',
+      },
+    );
+    expect(find.text('A grand piano'), findsOneWidget);
+    expect(find.byIcon(Icons.image_outlined), findsOneWidget);
+    await tester.tap(find.byKey(const Key('lesson-next')));
+    await tester.pumpAndSettle();
+    expect(find.text('Both hands'), findsOneWidget);
+    expect(find.byIcon(Icons.play_circle_outline), findsOneWidget);
+    await tester.tap(find.byKey(const Key('lesson-next')));
+    await tester.pumpAndSettle();
+    expect(find.text('All done.'), findsOneWidget);
   });
 }

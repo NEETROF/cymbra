@@ -86,6 +86,19 @@ class ContributedScore {
   /// at all — see [isPrivateUse].
   final String? rightsBasis;
 
+  /// The first notes as text (change: add-music-opening-notes), read by
+  /// `OpeningNotes.tryParse`; `null` when the server knows none.
+  final String? openingNotes;
+
+  /// The collections it is in, newest first (change: extend-music-list-details).
+  /// Empty as well when the server does not send them.
+  final List<String> collectionIds;
+
+  /// What a player must own to play it, and whether the hi-hat opens (change:
+  /// extend-music-catalogue-filters); `null` when unknown or not a drum score.
+  final int? kitPieces;
+  final bool? hasOpenHiHat;
+
   const ContributedScore({
     required this.id,
     required this.level,
@@ -105,6 +118,10 @@ class ContributedScore {
     this.rejectionReason,
     this.instrument,
     this.rightsBasis,
+    this.openingNotes,
+    this.collectionIds = const [],
+    this.kitPieces,
+    this.hasOpenHiHat,
   });
 
   /// Whether this contribution has been proposed to the public catalog.
@@ -137,15 +154,10 @@ class UploadAllowance {
   final int max;
   final int windowDays;
 
-  /// Whether a higher plan would raise [max] — the same signal the quota refusal
-  /// carries, so the surface upsells consistently.
-  final bool upgradeRaisesLimit;
-
   const UploadAllowance({
     required this.remaining,
     required this.max,
     required this.windowDays,
-    required this.upgradeRaisesLimit,
   });
 }
 
@@ -279,6 +291,10 @@ class GrpcScoreUploadService implements ScoreUploadService {
       r.hasInstrument() ? r.instrument : null,
     ),
     rightsBasis: r.rightsBasis.isEmpty ? null : r.rightsBasis,
+    openingNotes: r.hasOpeningNotes() ? r.openingNotes : null,
+    collectionIds: List.unmodifiable(r.collectionIds),
+    kitPieces: r.hasKitPieces() ? r.kitPieces : null,
+    hasOpenHiHat: r.hasHasOpenHiHat() ? r.hasOpenHiHat : null,
   );
 
   @override
@@ -326,7 +342,6 @@ class GrpcScoreUploadService implements ScoreUploadService {
       remaining: resp.remaining,
       max: resp.max,
       windowDays: resp.windowDays,
-      upgradeRaisesLimit: resp.upgradeRaisesLimit,
     );
   });
 

@@ -15,11 +15,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music/components/brand_panel.dart';
 import 'package:music/screens/auth/entry_screen.dart';
 import 'package:music/screens/auth/handle_onboarding_screen.dart';
 import 'package:music/screens/auth/session_gate.dart';
-import 'package:music/screens/library_screen.dart';
+import 'package:music/screens/home_screen.dart';
 import 'package:music/services/token_store.dart';
+import 'package:music/state/app_locale.dart';
 import 'package:music/state/score_catalog.dart';
 import 'package:music/state/session_notifier.dart';
 import 'package:music/state/session_state.dart';
@@ -96,9 +98,57 @@ void main() {
     await tester.pumpAndSettle();
 
     // Strings render in French, and the language switcher is present.
-    expect(find.text('Continuer sans compte'), findsOneWidget);
-    expect(find.text('Continuer avec l\'e-mail'), findsOneWidget);
-    expect(find.byTooltip('Langue'), findsOneWidget);
+    expect(find.text('Jouer sans compte'), findsOneWidget);
+    expect(find.text('Continuer avec un e-mail'), findsOneWidget);
+    expect(find.text('English'), findsOneWidget);
+    await tester.tap(find.byTooltip('Langue'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('language-it')));
+    await tester.pumpAndSettle();
+    expect(c.read(appLocaleProvider), const Locale('it'));
+  });
+
+  testWidgets(
+    'a phone keeps the choices beside the slogan',
+    (tester) async {
+      tester.view
+        ..physicalSize = const Size(844, 390)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: authContainer(),
+          child: localizedApp(const EntryScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(BrandPanel), findsOneWidget);
+      expect(
+        find.text('What you play with your account follows you.'),
+        findsOne,
+      );
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
+
+  testWidgets('a narrow window drops the panel', (tester) async {
+    tester.view
+      ..physicalSize = const Size(744, 1133)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: authContainer(),
+        child: localizedApp(const EntryScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.byType(BrandPanel), findsNothing);
+    expect(find.byKey(const Key('entry-email')), findsOneWidget);
   });
 
   testWidgets('guest choice persists and enters guest mode', (tester) async {
@@ -148,7 +198,7 @@ void main() {
       await _pump(tester, c, const SessionGate());
       await tester.pump();
 
-      expect(find.byType(LibraryScreen), findsOneWidget);
+      expect(find.byType(HomeScreen), findsOneWidget);
       expect(find.byType(EntryScreen), findsNothing);
     });
 

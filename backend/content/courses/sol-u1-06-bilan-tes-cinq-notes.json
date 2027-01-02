@@ -77,10 +77,10 @@
         "clef": "treble",
         "targets": ["E4", "G4"],
         "prompt": {
-          "en": "Write like a composer: place E on the bottom line, then G on the clef's line.",
-          "fr": "Écris comme un compositeur : place mi sur la première ligne, puis sol sur la ligne de la clé.",
-          "es": "Escribe como un compositor: coloca mi en la primera línea y luego sol en la línea de la clave.",
-          "it": "Scrivi come un compositore: metti mi sulla prima riga, poi sol sulla riga della chiave."
+          "en": "Place E on the first line, then G on the second line. Always count the lines from the bottom.",
+          "fr": "Place mi sur la première ligne, puis sol sur la deuxième ligne. Compte toujours les lignes à partir du bas.",
+          "es": "Coloca mi en la primera línea y luego sol en la segunda. Cuenta siempre las líneas desde abajo.",
+          "it": "Metti il mi sulla prima riga, poi il sol sulla seconda. Conta sempre le righe dal basso."
         }
       },
       {

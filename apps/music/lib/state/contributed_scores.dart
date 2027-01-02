@@ -14,6 +14,7 @@
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -21,7 +22,9 @@ import '../analytics/usage_actions.dart';
 import '../services/auth_service.dart';
 import '../services/offline_score_cache.dart';
 import '../services/score_upload_service.dart';
+import 'music_data_epoch.dart';
 import 'score_catalog.dart';
+import 'score_collections.dart';
 import 'score_upload_notifier.dart';
 import 'session_notifier.dart';
 import 'usage_tracking_notifier.dart';
@@ -74,6 +77,7 @@ class ScoreProposalFeedback extends _$ScoreProposalFeedback {
 class MyUploads extends _$MyUploads {
   @override
   Future<List<ContributedScore>> build() {
+    ref.watch(musicDataEpochProvider);
     // The dependent listens to what it depends on: a new successful upload
     // (`result` transitions non-null) refreshes the list.
     ref.listen(scoreUploadNotifierProvider.select((s) => s.result), (
@@ -82,6 +86,8 @@ class MyUploads extends _$MyUploads {
     ) {
       if (next != null && next != prev) ref.invalidateSelf();
     });
+    // Each score names the collections it is in.
+    ref.listen(collectionsRevisionProvider, (_, _) => unawaited(refresh()));
     // `watch` so sign-in/out rebuilds the list; mutations reload via `_fetch`.
     if (!ref.watch(canUseOnlineServicesProvider)) {
       return Future.value(const <ContributedScore>[]);
@@ -99,10 +105,15 @@ class MyUploads extends _$MyUploads {
   /// Re-fetch the caller's uploads, keeping the current list visible while the fetch
   /// is in flight (no loading flicker). Used to pick up server-side changes the app
   /// can't observe locally — e.g. a moderator changing a contribution's proposal
-  /// status in the back office (change: add-score-catalog-proposal). A failure lands
-  /// in the state (surfaced by the listener), never thrown.
+  /// status in the back office (change: add-score-catalog-proposal). The player did not
+  /// ask for it: a failure keeps the list as it is, and is only logged.
   Future<void> refresh() async {
-    state = await AsyncValue.guard(_fetch);
+    final read = await AsyncValue.guard(_fetch);
+    if (read case AsyncError(:final error)) {
+      debugPrint('uploads not refreshed: $error');
+      return;
+    }
+    state = read;
   }
 
   /// Favorite / un-favorite one of the caller's uploads, then reload. A failure
@@ -123,13 +134,6 @@ class MyUploads extends _$MyUploads {
               subjectId: contributedId,
             ),
       );
-      // Un-favoriting removes it from the home → drop the offline cache file
-      // (change: add-offline-score-cache). Favoriting keeps any existing copy.
-      if (!favorite) {
-        await ref
-            .read(offlineScoreCacheProvider)
-            .evict('contributed:$contributedId');
-      }
       return _fetch();
     });
   }
@@ -240,6 +244,11 @@ CatalogEntry contributedEntry(ContributedScore s, {String? uploaderHandle}) {
     proposalStatus: s.proposalStatus,
     proposalRejectionReason: s.rejectionReason,
     instrument: s.instrument,
+    openingNotes: s.openingNotes,
+    measureCount: s.measureCount > 0 ? s.measureCount : null,
+    collectionIds: s.collectionIds,
+    kitPieces: s.kitPieces,
+    hasOpenHiHat: s.hasOpenHiHat,
   );
 }
 

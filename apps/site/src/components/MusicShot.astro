@@ -1,0 +1,53 @@
+---
+// One capture of the Music page: the iPad's on a wide window, the iPhone's under 820 px, where
+// the iPad's would be too small to read. Copies of the store captures, in the page's language
+// (`src/lib/music-media.ts`).
+import { getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import type { Lang } from '../lib/i18n';
+import { CAPTURE_SIZES, captureCopy, SHOTS, type CaptureSize, type ShotKey } from '../lib/music-media';
+
+interface Props {
+  lang: Lang;
+  shot: ShotKey;
+  /** The width the image is shown at on a wide window. */
+  sizes: string;
+}
+const { lang, shot, sizes } = Astro.props;
+
+const images = import.meta.glob<{ default: ImageMetadata }>('../assets/music/*/*/*.png', { eager: true });
+const WIDTHS: Record<CaptureSize, number[]> = { tablet: [640, 1180, 1800], phone: [480, 860, 1200] };
+const MEDIA: Record<CaptureSize, string | undefined> = { tablet: undefined, phone: '(max-width: 820px)' };
+const { file, alt } = SHOTS[shot];
+
+function source(size: CaptureSize): ImageMetadata {
+  const found = images[`../assets/music/${lang}/${captureCopy(size, file)}`];
+  if (!found) throw new Error(`MusicShot: ${lang}/${size}/${file} is missing — run \`yarn sync:music-media\``);
+  return found.default;
+}
+// The phone's sources first: a browser takes the first whose `media` matches.
+const sources = await Promise.all(
+  [...CAPTURE_SIZES].reverse().flatMap((size) =>
+    (['avif', 'webp'] as const).map(async (format) => {
+      const src = source(size);
+      const image = await getImage({ src, format, widths: WIDTHS[size], sizes: '100vw' });
+      return { size, type: `image/${format}`, srcset: image.srcSet.attribute, width: src.width, height: src.height };
+    }),
+  ),
+);
+const fallback = await getImage({ src: source('tablet'), format: 'webp', width: 1180 });
+---
+
+<picture class="capture">
+  {sources.map((s) => (
+    <source
+      type={s.type}
+      srcset={s.srcset}
+      media={MEDIA[s.size]}
+      sizes={s.size === 'phone' ? 'calc(100vw - 2.5rem)' : sizes}
+      width={s.width}
+      height={s.height}
+    />
+  ))}
+  <img src={fallback.src} alt={alt[lang]} width={source('tablet').width} height={source('tablet').height} loading="lazy" decoding="async" />
+</picture>

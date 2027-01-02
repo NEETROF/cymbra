@@ -65,11 +65,6 @@ const fr = {
   manageStoreGoogle: "Votre abonnement est géré par Google Play : gérez-le depuis vos abonnements Google Play.",
   openStore: "Ouvrir la page de gestion",
   openingPortal: "Ouverture du portail…",
-  goPremium: "Passer Premium",
-  choosePlan: "Choisir une offre",
-  productMonthly: "Mensuel",
-  productYearly: "Annuel",
-  startingCheckout: "Ouverture du paiement…",
   accountAppNote: "La gestion du compte (e-mail, mot de passe) se fait dans l'application.",
   deleteAccountLink: "Supprimer mon compte",
   downloadTitle: "Télécharger Cymbra",
@@ -83,8 +78,6 @@ const fr = {
   deleteWhat2: "Votre progression : cours, séries de pratique, scores, badges et classements.",
   deleteWhat3: "Vos partitions et sons importés, ainsi que vos contributions non publiées.",
   deleteKeepsTitle: "Ce que la suppression ne fait pas",
-  deleteKeepsSubscription:
-    "Elle n'annule pas un abonnement souscrit sur l'App Store ou Google Play : résiliez-le depuis le store concerné, sinon il continue d'être facturé.",
   deleteKeepsPublished:
     "Les partitions que vous avez proposées et qui ont été publiées au catalogue restent en ligne, sans lien avec votre identité.",
   deleteAccountLabel: "Compte concerné",
@@ -96,16 +89,8 @@ const fr = {
   deletedTitle: "Compte supprimé",
   deletedBody:
     "Votre compte a été supprimé. L'effacement des données rattachées se termine dans les minutes qui suivent. Vous pouvez fermer cette page.",
-  deleteAppNote: "Vous pouvez aussi supprimer votre compte depuis l'application : Compte → Supprimer mon compte.",
+  deleteAppNote: "Vous pouvez aussi supprimer votre compte depuis l'app Cymbra Music : Réglages → Supprimer mon compte Cymbra.",
   deleteContact: "Un problème pour accéder à votre compte ? Écrivez à privacy@cymbra.app.",
-  // checkout
-  checkoutTitle: "Paiement",
-  checkoutLoading: "Ouverture du paiement sécurisé…",
-  checkoutMissing: "Aucune transaction à régler. Le paiement démarre depuis l'application ou depuis votre compte.",
-  checkoutUnavailable: "Le paiement web n'est pas encore disponible.",
-  checkoutDoneTitle: "Merci !",
-  checkoutDoneBody:
-    "Votre paiement est enregistré. Retournez dans l'application Cymbra et rafraîchissez : votre formule Premium s'active dans quelques instants.",
   goToAccount: "Voir mon compte",
   // Lingua leaving page (change: add-lingua-usage-counts, D12): one question, six fixed
   // answers in this order, no free text.
@@ -148,10 +133,14 @@ const fr = {
   dlLinuxUnavailable: "La version Linux n'est pas encore disponible.",
   dlReleasesPage: "Toutes les versions sur GitHub",
   dlLinuxOneFile: "Un seul fichier pour toutes les distributions.",
-  dlLinuxExecutable: "Autorisez-le à s'exécuter : Propriétés du fichier → « Autoriser l'exécution comme un programme », ou chmod +x dans un terminal.",
-  dlLinuxFolder: "Rangez-le dans un dossier qui vous appartient, par exemple ~/Applications : l'application s'y met à jour toute seule. Ailleurs, elle vous prévient seulement.",
+  dlLinuxExecutable: "Autoriser son exécution : Propriétés du fichier → « Autoriser l'exécution comme un programme », ou chmod +x dans un terminal.",
+  dlLinuxFolder: "À ranger dans un dossier personnel, par exemple ~/Applications : l'application s'y met à jour toute seule. Ailleurs, elle signale seulement les nouvelles versions.",
   dlLinuxFuse: "Il lui faut FUSE, que les bureaux actuels incluent.",
   dlLinuxMenu: "Gear Lever ou AppImageLauncher l'ajoutent au menu des applications.",
+  dlWindowsShort: "Avec le Microsoft Store.",
+  dlLinuxShort: "Un seul fichier à lancer.",
+  dlLinuxHow: "Comment faire",
+  dlDownload: "Télécharger",
   dlYourSystem: "Votre système",
 };
 
@@ -205,11 +194,6 @@ const en: typeof fr = {
   manageStoreGoogle: "Your subscription is managed by Google Play: manage it from your Google Play subscriptions.",
   openStore: "Open the management page",
   openingPortal: "Opening the portal…",
-  goPremium: "Go Premium",
-  choosePlan: "Choose a plan",
-  productMonthly: "Monthly",
-  productYearly: "Yearly",
-  startingCheckout: "Opening checkout…",
   accountAppNote: "Account management (email, password) happens in the app.",
   deleteAccountLink: "Delete my account",
   downloadTitle: "Get Cymbra",
@@ -222,8 +206,6 @@ const en: typeof fr = {
   deleteWhat2: "Your progress: courses, practice streaks, scores, badges and leaderboard entries.",
   deleteWhat3: "The scores and sounds you imported, and your unpublished contributions.",
   deleteKeepsTitle: "What deletion does not do",
-  deleteKeepsSubscription:
-    "It does not cancel a subscription bought on the App Store or Google Play: cancel it from that store, or it keeps billing you.",
   deleteKeepsPublished:
     "Scores you proposed that were published to the catalogue stay online, unlinked from your identity.",
   deleteAccountLabel: "Account",
@@ -235,15 +217,8 @@ const en: typeof fr = {
   deletedTitle: "Account deleted",
   deletedBody:
     "Your account has been deleted. Erasing the attached data finishes within the next few minutes. You can close this page.",
-  deleteAppNote: "You can also delete your account from the app: Account → Delete my account.",
+  deleteAppNote: "You can also delete your account from the Cymbra Music app: Settings → Delete my Cymbra account.",
   deleteContact: "Cannot access your account? Write to privacy@cymbra.app.",
-  checkoutTitle: "Checkout",
-  checkoutLoading: "Opening the secure checkout…",
-  checkoutMissing: "Nothing to pay here. A purchase starts from the app or from your account page.",
-  checkoutUnavailable: "Web checkout is not available yet.",
-  checkoutDoneTitle: "Thank you!",
-  checkoutDoneBody:
-    "Your payment is recorded. Go back to the Cymbra app and refresh: your Premium plan activates in a moment.",
   goToAccount: "See my account",
   leaveQuestion: "Why are you leaving Cymbra Lingua?",
   leaveIntro: "One click is enough. Your answer is counted anonymously, with only the kind of browser and the version of Lingua.",
@@ -286,6 +261,10 @@ const en: typeof fr = {
   dlLinuxFolder: "Keep it in a folder you own, such as ~/Applications: the app updates itself there. Anywhere else, it only lets you know.",
   dlLinuxFuse: "It needs FUSE, which current desktops include.",
   dlLinuxMenu: "Gear Lever or AppImageLauncher add it to the application menu.",
+  dlWindowsShort: "With the Microsoft Store.",
+  dlLinuxShort: "One file to run.",
+  dlLinuxHow: "How to",
+  dlDownload: "Download",
   dlYourSystem: "Your system",
 };
 
@@ -342,11 +321,6 @@ const es: typeof fr = {
   manageStoreGoogle: "Tu suscripción la gestiona Google Play: adminístrala desde tus suscripciones de Google Play.",
   openStore: "Abrir la página de gestión",
   openingPortal: "Abriendo el portal…",
-  goPremium: "Pasar a Premium",
-  choosePlan: "Elegir un plan",
-  productMonthly: "Mensual",
-  productYearly: "Anual",
-  startingCheckout: "Abriendo el pago…",
   accountAppNote: "La gestión de la cuenta (correo electrónico, contraseña) se hace en la aplicación.",
   deleteAccountLink: "Eliminar mi cuenta",
   downloadTitle: "Descargar Cymbra",
@@ -359,8 +333,6 @@ const es: typeof fr = {
   deleteWhat2: "Tu progreso: cursos, rachas de práctica, puntuaciones, insignias y clasificaciones.",
   deleteWhat3: "Tus partituras y sonidos importados, así como tus contribuciones no publicadas.",
   deleteKeepsTitle: "Qué no hace la eliminación",
-  deleteKeepsSubscription:
-    "No cancela una suscripción contratada en el App Store o en Google Play: cancélala desde la tienda correspondiente; si no, se seguirá cobrando.",
   deleteKeepsPublished:
     "Las partituras que propusiste y que se publicaron en el catálogo siguen en línea, sin vínculo con tu identidad.",
   deleteAccountLabel: "Cuenta afectada",
@@ -372,15 +344,8 @@ const es: typeof fr = {
   deletedTitle: "Cuenta eliminada",
   deletedBody:
     "Tu cuenta ha sido eliminada. El borrado de los datos vinculados termina en los próximos minutos. Puedes cerrar esta página.",
-  deleteAppNote: "También puedes eliminar tu cuenta desde la aplicación: Cuenta → Eliminar mi cuenta.",
+  deleteAppNote: "También puedes eliminar tu cuenta desde la app Cymbra Music: Ajustes → Eliminar mi cuenta de Cymbra.",
   deleteContact: "¿No puedes acceder a tu cuenta? Escribe a privacy@cymbra.app.",
-  checkoutTitle: "Pago",
-  checkoutLoading: "Abriendo el pago seguro…",
-  checkoutMissing: "No hay ninguna transacción que pagar. El pago se inicia desde la aplicación o desde tu cuenta.",
-  checkoutUnavailable: "El pago web todavía no está disponible.",
-  checkoutDoneTitle: "¡Gracias!",
-  checkoutDoneBody:
-    "Tu pago ha quedado registrado. Vuelve a la aplicación Cymbra y actualízala: tu plan Premium se activará en unos instantes.",
   goToAccount: "Ver mi cuenta",
   leaveQuestion: "¿Por qué dejas Cymbra Lingua?",
   leaveIntro: "Basta con un clic. Tu respuesta se cuenta de forma anónima, solo con el tipo de navegador y la versión de Lingua.",
@@ -423,6 +388,10 @@ const es: typeof fr = {
   dlLinuxFolder: "Guárdalo en una carpeta tuya, por ejemplo ~/Applications: la aplicación se actualiza sola ahí. En otro sitio, solo te avisa.",
   dlLinuxFuse: "Necesita FUSE, que incluyen los escritorios actuales.",
   dlLinuxMenu: "Gear Lever o AppImageLauncher lo añaden al menú de aplicaciones.",
+  dlWindowsShort: "Con Microsoft Store.",
+  dlLinuxShort: "Un solo archivo para ejecutar.",
+  dlLinuxHow: "Cómo hacerlo",
+  dlDownload: "Descargar",
   dlYourSystem: "Tu sistema",
 };
 
@@ -482,11 +451,6 @@ const it: typeof fr = {
   manageStoreGoogle: "Il tuo abbonamento è gestito da Google Play: gestiscilo dai tuoi abbonamenti Google Play.",
   openStore: "Apri la pagina di gestione",
   openingPortal: "Apertura del portale…",
-  goPremium: "Passa a Premium",
-  choosePlan: "Scegli un piano",
-  productMonthly: "Mensile",
-  productYearly: "Annuale",
-  startingCheckout: "Apertura del pagamento…",
   accountAppNote: "La gestione dell'account (email, password) si fa nell'app.",
   deleteAccountLink: "Elimina il mio account",
   downloadTitle: "Scarica Cymbra",
@@ -499,8 +463,6 @@ const it: typeof fr = {
   deleteWhat2: "I tuoi progressi: corsi, serie di pratica, punteggi, badge e classifiche.",
   deleteWhat3: "Gli spartiti e i suoni che hai importato, e i tuoi contributi non pubblicati.",
   deleteKeepsTitle: "Cosa non fa l'eliminazione",
-  deleteKeepsSubscription:
-    "Non annulla un abbonamento sottoscritto sull'App Store o su Google Play: disdicilo dallo store in questione, altrimenti continuerà a esserti addebitato.",
   deleteKeepsPublished:
     "Gli spartiti che hai proposto e che sono stati pubblicati nel catalogo restano online, senza alcun legame con la tua identità.",
   deleteAccountLabel: "Account interessato",
@@ -512,15 +474,8 @@ const it: typeof fr = {
   deletedTitle: "Account eliminato",
   deletedBody:
     "Il tuo account è stato eliminato. La cancellazione dei dati collegati si completa nei prossimi minuti. Puoi chiudere questa pagina.",
-  deleteAppNote: "Puoi eliminare il tuo account anche dall'app: menu dell'account → Elimina account.",
+  deleteAppNote: "Puoi eliminare il tuo account anche dall'app Cymbra Music: Impostazioni → Elimina il mio account Cymbra.",
   deleteContact: "Non riesci ad accedere al tuo account? Scrivi a privacy@cymbra.app.",
-  checkoutTitle: "Pagamento",
-  checkoutLoading: "Apertura del pagamento sicuro…",
-  checkoutMissing: "Nessuna transazione da pagare. Il pagamento parte dall'app o dal tuo account.",
-  checkoutUnavailable: "Il pagamento sul web non è ancora disponibile.",
-  checkoutDoneTitle: "Grazie!",
-  checkoutDoneBody:
-    "Il tuo pagamento è stato registrato. Torna nell'app Cymbra e aggiorna: il tuo piano Premium si attiverà tra pochi istanti.",
   goToAccount: "Vai al mio account",
   leaveQuestion: "Perché lasci Cymbra Lingua?",
   leaveIntro: "Basta un clic. La tua risposta viene contata in forma anonima, solo con il tipo di browser e la versione di Lingua.",
@@ -563,6 +518,10 @@ const it: typeof fr = {
   dlLinuxFolder: "Tienilo in una cartella tua, per esempio ~/Applications: lì l'app si aggiorna da sola. Altrove, ti avvisa soltanto che c'è una nuova versione.",
   dlLinuxFuse: "Ha bisogno di FUSE, incluso negli ambienti desktop attuali.",
   dlLinuxMenu: "Gear Lever o AppImageLauncher lo aggiungono al menu delle applicazioni.",
+  dlWindowsShort: "Con il Microsoft Store.",
+  dlLinuxShort: "Un solo file da avviare.",
+  dlLinuxHow: "Come fare",
+  dlDownload: "Scarica",
   dlYourSystem: "Il tuo sistema",
 };
 

@@ -246,6 +246,12 @@ void main() {
       verify(upload.listMyScores()).called(2);
       list = c.read(myUploadsProvider).requireValue;
       expect(list.single.proposalStatus, 'pending');
+
+      // One that fails, offline, keeps what was read.
+      when(upload.listMyScores()).thenThrow(StateError('offline'));
+      await c.read(myUploadsProvider.notifier).refresh();
+      expect(c.read(myUploadsProvider).hasError, isFalse);
+      expect(c.read(myUploadsProvider).requireValue, list);
     },
   );
 
@@ -261,8 +267,10 @@ void main() {
         title: 'T',
         proposalStatus: 'rejected',
         rejectionReason: 'blurry scan',
+        openingNotes: '1 G2 0 4/4 C4/4',
       ),
     );
+    expect(entry.openingNotes, '1 G2 0 4/4 C4/4');
     expect(entry.proposalStatus, 'rejected');
     expect(entry.proposalRejectionReason, 'blurry scan');
   });

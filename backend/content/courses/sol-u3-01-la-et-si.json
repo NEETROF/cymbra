@@ -41,10 +41,10 @@
       {
         "type": "text",
         "text": {
-          "en": "Two new notes climb past G: A in the second space, B on the middle line.",
-          "fr": "Deux nouvelles notes grimpent au-dessus de sol : la dans le deuxième interligne, si sur la ligne du milieu.",
-          "es": "Dos notas nuevas suben más allá de sol: la en el segundo espacio, si en la línea central.",
-          "it": "Due nuove note salgono oltre il sol: il la nel secondo spazio, il si sulla riga centrale."
+          "en": "Two new notes, just above G: A, in the second space, and B, on the middle line.",
+          "fr": "Deux nouvelles notes, juste au-dessus de sol : la, dans le deuxième interligne, et si, sur la ligne du milieu.",
+          "es": "Dos notas nuevas, justo por encima de sol: la, en el segundo espacio, y si, en la línea central.",
+          "it": "Due note nuove, subito sopra il sol: la, nel secondo spazio, e si, sulla riga centrale."
         }
       },
       {
@@ -125,10 +125,10 @@
           }
         ],
         "prompt": {
-          "en": "A, then its neighbor: is the second note higher or lower?",
-          "fr": "La, puis sa voisine : la deuxième note est-elle plus aiguë ou plus grave ?",
-          "es": "La y su vecina: ¿la segunda nota es más aguda o más grave?",
-          "it": "Il la e la sua vicina: la seconda nota è più acuta o più grave?"
+          "en": "Listen to two notes. Is the second one higher or lower?",
+          "fr": "Écoute deux notes. La deuxième est-elle plus aiguë ou plus grave ?",
+          "es": "Escucha dos notas. ¿La segunda es más aguda o más grave?",
+          "it": "Ascolta due note. La seconda è più acuta o più grave?"
         }
       },
       {

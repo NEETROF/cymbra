@@ -9,7 +9,7 @@ alternates:
   it: /it/assistenza
 ---
 
-A question about Cymbra Music, or a problem with your account or subscription?
+A question about Cymbra Music, or a problem with your account?
 Write to us: every message gets an answer.
 
 ## Contact us
@@ -24,20 +24,14 @@ To help us help you quickly, please include if you can:
 
 ## Frequent questions
 
-### My subscription
+### Do I have to pay?
 
-A subscription is managed from the store that charged it:
-
-- **App Store**: Settings → your name → *Subscriptions*;
-- **Google Play**: Play Store → your profile → *Payments & subscriptions*;
-- **web purchase**: [Account](/en/account).
-
-After switching devices, open *Subscription* in the app and tap *Restore purchases*.
+No. Cymbra Music is free: no subscription and no content is for sale.
 
 ### My account
 
 - **Forgot your password**: on the sign-in screen, tap *Forgot password?*
-- **Delete my account**: in the app (account menu → *Delete account*), or
+- **Delete my account**: in the app (Settings → *Delete my Cymbra account*), or
   [from the website](/en/delete-account).
 
 ### My data

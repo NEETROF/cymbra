@@ -108,6 +108,27 @@ void main() {
     expect(keySignatureAlter(-1, 2), 0);
   });
 
+  group('lessonAccidentals', () {
+    List<int?> signs(String notes, [int fifths = 0]) => lessonAccidentals([
+      for (final note in notes.split(' ')) LessonPitch.parse(note),
+    ], fifths);
+
+    test('writes a natural only after the same note was altered', () {
+      expect(signs('B4 Bb4 B4 B4'), [null, -1, 0, null]);
+      // Another line or another octave was not altered.
+      expect(signs('Bb4 A4 B3'), [-1, null, null]);
+    });
+
+    test('leaves out what the key signature says', () {
+      expect(signs('F#5 C5', 1), [null, null]);
+      expect(signs('F5 F#5 F#5', 1), [0, 1, null]);
+    });
+
+    test('keeps the place of a rest', () {
+      expect(lessonAccidentals([LessonPitch.parse('F#4'), null], 0), [1, null]);
+    });
+  });
+
   test('round-trips through toString', () {
     for (final s in ['C4', 'F#3', 'Bb4', 'Ebb3', 'A0', 'C8']) {
       expect(LessonPitch.parse(s).toString(), s);

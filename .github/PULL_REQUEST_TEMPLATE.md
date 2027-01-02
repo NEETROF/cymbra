@@ -37,4 +37,5 @@ It becomes the squash-merge commit message that release-please reads.
 - [ ] `dart format` is clean and `melos run analyze` reports no issues
 - [ ] If the Rust↔Dart API changed: regenerated bindings (`cd apps/music && flutter_rust_bridge_codegen generate`) and committed them
 - [ ] Docs updated if needed
+- [ ] If a Cymbra Music screen changed: its approved drawing (`design/music`) is named above, next to a capture of the screen
 - [ ] I have the right to submit this under **Apache-2.0** (DCO sign-off: `git commit -s`)

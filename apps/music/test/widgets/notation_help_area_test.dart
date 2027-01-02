@@ -15,10 +15,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:music/components/sign_bubble.dart';
 import 'package:music/l10n/gen/app_localizations.dart';
 import 'package:music/painters/staff_hit_index.dart';
 import 'package:music/widgets/notation_help_area.dart';
-import 'package:music/widgets/notation_help_bubble.dart';
 
 /// A stub painter that records one symbol covering the whole area, so a
 /// long-press anywhere resolves to it — decoupling this gesture/overlay test
@@ -136,7 +136,7 @@ void main() {
     expect(find.text('Flat (♭)'), findsOneWidget);
   });
 
-  testWidgets('a bubble pressed near the top stays inside the area', (
+  testWidgets('a bubble pressed near the top stays on the screen', (
     tester,
   ) async {
     // A note gives a tall bubble (explanation + duration). Pressing near the top
@@ -151,11 +151,10 @@ void main() {
     await tester.longPressAt(areaRect.topCenter + const Offset(0, 6));
     await tester.pumpAndSettle();
 
-    final bubbleRect = tester.getRect(find.byType(NotationHelpBubble));
-    expect(bubbleRect.top, greaterThanOrEqualTo(areaRect.top - 0.5));
-    expect(bubbleRect.bottom, lessThanOrEqualTo(areaRect.bottom + 0.5));
-    expect(bubbleRect.left, greaterThanOrEqualTo(areaRect.left - 0.5));
-    expect(bubbleRect.right, lessThanOrEqualTo(areaRect.right + 0.5));
+    final screen = Offset.zero & tester.getSize(find.byType(Scaffold));
+    final bubble = tester.getRect(find.byType(SignBubble));
+    expect(screen.contains(bubble.topLeft), isTrue);
+    expect(screen.contains(bubble.bottomRight), isTrue);
   });
 
   testWidgets('disabled area shows no bubble on long-press', (tester) async {

@@ -16,6 +16,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../services/profile_service.dart';
+import 'profile_asked_again.dart';
 
 part 'profile_notifier.g.dart';
 
@@ -25,8 +26,10 @@ part 'profile_notifier.g.dart';
 /// `notFound` when the target is private/ineligible. Read through the injectable
 /// [ProfileService] seam so screens are testable without the backend.
 @riverpod
-Future<PlayerProfile> playerProfile(Ref ref, String userId) =>
-    ref.watch(profileServiceProvider).getPlayerProfile(userId);
+Future<PlayerProfile> playerProfile(Ref ref, String userId) {
+  ref.listen(profileAskedAgainProvider, (_, _) => ref.invalidateSelf());
+  return ref.watch(profileServiceProvider).getPlayerProfile(userId);
+}
 
 /// Drives the visibility control + neutral age gate (change: add-play-activity-
 /// profile). The action's outcome is exposed as an [AsyncValue] the UI reacts to

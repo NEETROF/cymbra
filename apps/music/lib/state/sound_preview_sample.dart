@@ -75,14 +75,27 @@ class CardPreviewScore {
 const String soundPreviewSampleAsset =
     'assets/scores/beginner/ode_to_joy.musicxml';
 
+/// The bundled score that lets a drum kit be heard: a rock beat on the bass
+/// drum, the snare and the hi-hat (change: restyle-music-app).
+const String kitPreviewSampleAsset =
+    'assets/scores/included/rock_basique.musicxml';
+
 /// Loads + parses [soundPreviewSampleAsset] into a playback-ready [CardPreviewScore].
 /// `keepAlive` because the sample never changes AND the hub only `ref.read`s it (no
 /// widget `watch`es it): an autoDispose future would be disposed + re-created on every
 /// audition tick, so `valueOrNull` would stay null and nothing would ever play. Reuses
 /// the injectable [notationEngineProvider] so it is testable without the native library.
 @Riverpod(keepAlive: true)
-Future<CardPreviewScore> soundPreviewSample(Ref ref) async {
-  final data = await rootBundle.load(soundPreviewSampleAsset);
+Future<CardPreviewScore> soundPreviewSample(Ref ref) =>
+    _loadSample(ref, soundPreviewSampleAsset);
+
+/// The same as [soundPreviewSample], for a drum kit.
+@Riverpod(keepAlive: true)
+Future<CardPreviewScore> kitPreviewSample(Ref ref) =>
+    _loadSample(ref, kitPreviewSampleAsset);
+
+Future<CardPreviewScore> _loadSample(Ref ref, String asset) async {
+  final data = await rootBundle.load(asset);
   final bytes = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
   final document = await ref.read(notationEngineProvider).parse(bytes);
   final derived = notationToTimedNotes(document);
@@ -98,5 +111,6 @@ Future<CardPreviewScore> soundPreviewSample(Ref ref) async {
     beatType: openingTimeOf(document).beatType,
     measureStartMs: derived.measureStartMs,
     startMs: effectiveStartMs(derived.notes),
+    isPercussion: derived.isPercussion,
   );
 }

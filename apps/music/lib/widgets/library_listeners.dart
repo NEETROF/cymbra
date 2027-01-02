@@ -17,10 +17,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../l10n/gen/app_localizations.dart';
 import '../state/contributed_scores.dart';
+import '../state/favorite_scores.dart';
+import '../state/imported_soundfonts.dart' show libraryQuotaCueProvider;
+import '../state/player_preferences.dart';
 import '../state/saved_catalog_scores.dart';
 import 'app_snackbar.dart';
 import 'catalog_unlock_listener.dart';
-import 'plan_listener.dart';
 import 'streak_listener.dart';
 
 /// Dedicated listener widget for the library/hub subtree (architecture rule 4:
@@ -38,10 +40,15 @@ class LibraryListeners extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    ref.listen(myUploadsProvider, (_, next) => _surfaceError(context, next));
+    // Keeps the list of favourites for offline use up to date from launch,
+    // whatever area is on screen; the play preferences are read before the
+    // first piece opens (change: restyle-music-app).
+    ref.listen(favoriteScoresProvider, (_, _) {});
+    ref.listen(playerPreferencesProvider, (_, _) {});
+    ref.listen(myUploadsProvider, (was, next) => _surface(context, was, next));
     ref.listen(
       savedCatalogScoresProvider,
-      (_, next) => _surfaceError(context, next),
+      (was, next) => _surface(context, was, next),
     );
     // The outcome of a public-catalog proposal (change: add-score-catalog-proposal):
     // its own channel, so a refusal is phrased for what it is instead of falling into
@@ -51,15 +58,29 @@ class LibraryListeners extends ConsumerWidget {
       _surfaceProposal(context, next);
       ref.read(scoreProposalFeedbackProvider.notifier).clear();
     });
-    // The streak's own effects (recovery offer, at-risk nudge, outcome) and the
+    // A private `.sf2` import refused because the library is full (HTTP 403): say
+    // so — the import stays local-only.
+    ref.listen(libraryQuotaCueProvider, (previous, next) {
+      if (previous == null || next == previous) return;
+      showAppSnackBar(
+        ScaffoldMessenger.of(context),
+        AppLocalizations.of(context).libraryQuotaFull,
+      );
+    });
+    // The streak's own effects (the outcome of a recovery) and the
     // day-slot unlock outcome (change: add-score-daily-access-rewards) live in
     // their own listeners rather than here — one concern per listener widget.
-    return PlanListener(
-      child: CatalogUnlockListener(child: StreakListener(child: child)),
-    );
+    return CatalogUnlockListener(child: StreakListener(child: child));
   }
 
-  void _surfaceError(BuildContext context, AsyncValue<Object?> value) {
+  /// Says that an action failed. A list that could not be read the first time is
+  /// no action: the screen says so itself.
+  void _surface(
+    BuildContext context,
+    AsyncValue<Object?>? was,
+    AsyncValue<Object?> value,
+  ) {
+    if (was == null || was.isLoading && !was.hasValue) return;
     if (value case AsyncError(:final error)) {
       debugPrint('library action failed: $error'); // logged, never shown raw
       showAppSnackBar(

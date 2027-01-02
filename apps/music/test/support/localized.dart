@@ -15,6 +15,13 @@
 import 'package:flutter/material.dart';
 import 'package:music/l10n/gen/app_localizations.dart';
 
+/// Room left at the start of the window for the menu, which is not drawn: the
+/// screens that look at the whole window then find it as on a device.
+double roomOfTheMenu = 0;
+
+/// The width of the menu in the drawings.
+const roomOfTheDrawnMenu = 200.0;
+
 /// Wraps [home] in a `MaterialApp` configured with the app's localization
 /// delegates so widgets that read `AppLocalizations` can be pumped in tests.
 ///
@@ -23,5 +30,11 @@ MaterialApp localizedApp(Widget home, {Locale? locale}) => MaterialApp(
   locale: locale,
   localizationsDelegates: AppLocalizations.localizationsDelegates,
   supportedLocales: AppLocalizations.supportedLocales,
+  builder: roomOfTheMenu == 0
+      ? null
+      : (_, child) => Padding(
+          padding: EdgeInsets.only(left: roomOfTheMenu),
+          child: child,
+        ),
   home: home,
 );

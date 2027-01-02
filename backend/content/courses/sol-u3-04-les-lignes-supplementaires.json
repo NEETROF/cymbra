@@ -87,13 +87,15 @@
         "clef": "treble",
         "labels": "afterMiss",
         "notes": [
+          "C4",
+          "A5",
           "C4"
         ],
         "prompt": {
-          "en": "Below or above the staff? Play the ledger-line note shown.",
-          "fr": "Sous ou au-dessus de la portée ? Joue la note affichée sur sa ligne supplémentaire.",
-          "es": "¿Debajo o encima del pentagrama? Toca la nota de la línea adicional.",
-          "it": "Sotto o sopra il pentagramma? Suona la nota sul taglio addizionale."
+          "en": "Play the note shown: middle C, below the staff, or the high A, above it.",
+          "fr": "Joue la note affichée : le do central, sous la portée, ou le la aigu, au-dessus.",
+          "es": "Toca la nota que ves: el do central, debajo del pentagrama, o el la agudo, encima.",
+          "it": "Suona la nota mostrata: il do centrale, sotto il pentagramma, o il la acuto, sopra."
         }
       },
       {
@@ -154,10 +156,10 @@
         ],
         "answerIndex": 0,
         "feedback": {
-          "en": "Exactly — they stretch the staff so far-away notes still have a home.",
-          "fr": "Exactement — elles prolongent la portée pour que les notes éloignées aient aussi une maison.",
-          "es": "Exacto: alargan el pentagrama para que las notas lejanas también tengan casa.",
-          "it": "Esatto: allungano il pentagramma così anche le note lontane hanno una casa."
+          "en": "They stretch the staff so far-away notes still have a home.",
+          "fr": "Elles prolongent la portée pour que les notes éloignées aient aussi une maison.",
+          "es": "Alargan el pentagrama para que las notas lejanas también tengan casa.",
+          "it": "Allungano il pentagramma così anche le note lontane hanno una casa."
         }
       },
       {

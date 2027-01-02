@@ -63,8 +63,8 @@ List<Override> cymbraFlagOverrides() => [
   // and cached under, and changing it blanks every flag until the network
   // answers. Sign-out and a user switch deserve that; nothing else does.
   flagIdentityProvider.overrideWith((ref) => ref.watch(currentUserIdProvider)),
-  // Plan + betas (change: add-premium-subscription): a purchase, an enrolment,
-  // a lapse or a beta closing changes what the server evaluates for the SAME
+  // Plan + betas (change: add-premium-subscription): an enrolment, a plan ending
+  // or a beta closing changes what the server evaluates for the SAME
   // person, so it refetches — without the empty window that folding it into
   // the identity used to open, where a beta-gated entry point (the drums home)
   // disappeared for the length of a round trip. `planProvider` resolving at
@@ -72,7 +72,7 @@ List<Override> cymbraFlagOverrides() => [
   flagAudienceProvider.overrideWith((ref) {
     final plan = ref.watch(planProvider).valueOrNull;
     if (plan == null) return '';
-    final betas = plan.betas.map((b) => b.campaignKey).toList()..sort();
+    final betas = [...plan.betas]..sort();
     return '${plan.plan}|${betas.join(',')}';
   }),
   flagBearerProvider.overrideWith(

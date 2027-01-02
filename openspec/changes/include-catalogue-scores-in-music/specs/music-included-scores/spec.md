@@ -23,8 +23,8 @@ Each SHALL be a copy of an accepted catalogue score and SHALL use its catalogue 
 ### Requirement: Included pieces have a verified licence
 
 A piece SHALL be included only when its source is recorded and its licence is public domain, CC0 or
-CC-BY. The credits SHALL name the source and the licence, and an automated check SHALL refuse an
-included file without them.
+CC-BY. The credits SHALL name the composer, the arranger and the licence, and an automated check
+SHALL refuse an included file without a recorded source, an allowed licence or a matching checksum.
 
 #### Scenario: Missing source
 

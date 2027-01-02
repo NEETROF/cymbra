@@ -22,9 +22,12 @@ import 'package:uuid/uuid.dart';
 
 import '../services/connectivity_service.dart';
 import '../services/play_sync_service.dart';
+import 'music_data_epoch.dart';
+import 'music_data_erasure.dart';
 import 'play_outbox_store.dart';
 import 'play_reward_cue.dart';
 import 'play_session_envelope.dart';
+import 'practice_places.dart';
 import 'session_notifier.dart';
 import 'session_summary.dart';
 import 'streak_notifier.dart';
@@ -92,6 +95,9 @@ class PlaySyncNotifier extends _$PlaySyncNotifier {
   // Serializes drains so concurrent triggers (launch, capture, connectivity)
   // never overlap and `await drain()` always includes the caller's own work.
   Future<void> _chain = Future<void>.value();
+  // The drain that waits its turn, if any: it will read whatever is added until then,
+  // so a network that comes and goes does not queue one each time.
+  Future<void>? _queued;
   // Set once the container is gone (app shutdown). Every entry point checks it,
   // so an in-flight or scheduled drain never reads a disposed container — the
   // pending entries are durable and flush on the next launch anyway.
@@ -100,11 +106,29 @@ class PlaySyncNotifier extends _$PlaySyncNotifier {
   PlayOutboxStore get _store => ref.read(playOutboxStoreProvider);
   PlaySyncService get _service => ref.read(playSyncServiceProvider);
 
+  /// The plays of the player signed in that the server does not have.
+  Future<int> _pending() async {
+    final entries = await _store.all();
+    if (_disposed) return 0;
+    final userId = ref.read(currentUserIdProvider);
+    return entries.where((e) => e.userId == userId).length;
+  }
+
   @override
   int build() {
     // Resume on (re)authentication: when an online session appears, flush.
     ref.listen(canUseOnlineServicesProvider, (_, online) {
       if (online) unawaited(drain());
+    });
+    // The plays of another player wait for them.
+    ref.listen(currentUserIdProvider, (_, _) async {
+      final pending = await _pending();
+      if (!_disposed) state = pending;
+    });
+    // This device was emptied: so was the outbox (change: add-music-data-erasure).
+    ref.listen(musicDataEpochProvider, (_, _) async {
+      final pending = await _pending();
+      if (!_disposed) state = pending;
     });
     // Resume on regained connectivity.
     final sub = ref.watch(connectivityServiceProvider).onOnline.listen((_) {
@@ -117,7 +141,7 @@ class PlaySyncNotifier extends _$PlaySyncNotifier {
     // Resume on app launch — after build returns (never touch state early).
     Future.microtask(() async {
       if (_disposed) return;
-      state = (await _store.all()).length;
+      state = await _pending();
       await drain();
     });
     return 0;
@@ -127,7 +151,9 @@ class PlaySyncNotifier extends _$PlaySyncNotifier {
   /// to deliver. Safe offline — the entry persists and a later drain sends it.
   /// A session produced with no signed-in account is not captured (it could not
   /// be attributed/delivered); the local session summary still records it.
-  Future<void> captureSession(SessionResult result) async {
+  ///
+  /// [run] is what it counts for its piece (change: add-music-practice-places).
+  Future<void> captureSession(SessionResult result, {RunCount? run}) async {
     if (_disposed) return;
     final userId = ref.read(currentUserIdProvider);
     if (userId == null) return;
@@ -136,20 +162,21 @@ class PlaySyncNotifier extends _$PlaySyncNotifier {
     // timing) — NOT an epoch — so it must not drive the heatmap's day bucketing.
     final now = DateTime.now();
     final envelope = PlaySessionEnvelope(
-      sessionId: _uuid.v7(),
+      sessionId: run?.id ?? _uuid.v7(),
       userId: userId,
       scoreId: result.pieceId.isEmpty ? null : result.pieceId,
-      playedAtMs: now.millisecondsSinceEpoch,
+      playedAtMs: await ref.read(musicDataErasureProvider.notifier).stamp(now),
       tzOffsetMinutes: now.timeZoneOffset.inMinutes,
       overallSyncPct: result.overallSyncPct,
       sessionResultJson: jsonEncode(result.toJson()),
+      run: run,
     );
     // Arm the reward cue for THIS run before any delivery, so the summary that is
     // about to open shows what this session earned and never a previous one's
     // number (change: add-play-rewards).
     ref.read(playRewardCueProvider.notifier).arm(envelope.sessionId);
     await _store.add(envelope);
-    state = (await _store.all()).length;
+    state = await _pending();
     await drain();
   }
 
@@ -163,24 +190,28 @@ class PlaySyncNotifier extends _$PlaySyncNotifier {
   /// by the session id makes a retried delivery a no-op on top of that. A
   /// practice produced with no signed-in account is not captured (it could not be
   /// attributed), exactly like a scored session.
-  Future<void> capturePractice({String? scoreId}) async {
+  ///
+  /// [run] is given for a run finished with part of the kit muted: its score is
+  /// kept for the piece alone.
+  Future<void> capturePractice({String? scoreId, RunCount? run}) async {
     if (_disposed) return;
     final userId = ref.read(currentUserIdProvider);
     if (userId == null) return;
     final now = DateTime.now();
     final envelope = PlaySessionEnvelope(
-      sessionId: _uuid.v7(),
+      sessionId: run?.id ?? _uuid.v7(),
       userId: userId,
       scoreId: (scoreId == null || scoreId.isEmpty) ? null : scoreId,
-      playedAtMs: now.millisecondsSinceEpoch,
+      playedAtMs: await ref.read(musicDataErasureProvider.notifier).stamp(now),
       tzOffsetMinutes: now.timeZoneOffset.inMinutes,
       // No grade: practice is activity, never a score.
       overallSyncPct: 0,
       sessionResultJson: '',
       isPractice: true,
+      run: run,
     );
     await _store.add(envelope);
-    state = (await _store.all()).length;
+    state = await _pending();
     await drain();
   }
 
@@ -189,7 +220,12 @@ class PlaySyncNotifier extends _$PlaySyncNotifier {
   /// a backoff retry is scheduled — nothing un-acked is ever dropped. Drains are
   /// serialized, so `await drain()` waits for any in-flight drain then its own.
   Future<void> drain() {
-    final next = _chain.then((_) => _drainOnce());
+    if (_queued case final queued?) return queued;
+    final next = _chain.then((_) {
+      _queued = null;
+      return _drainOnce();
+    });
+    _queued = next;
     // Keep the chain alive even if a drain throws unexpectedly.
     _chain = next.catchError((_) {});
     return next;
@@ -201,6 +237,11 @@ class PlaySyncNotifier extends _$PlaySyncNotifier {
     // Not authenticated (or account unresolved): entries wait for sign-in.
     if (userId == null || !ref.read(canUseOnlineServicesProvider)) return;
     try {
+      if (!(await _store.all()).any((e) => e.userId == userId)) return;
+      // Nothing from before an erasure goes up (change: add-music-data-erasure).
+      final erasure = ref.read(musicDataErasureProvider.notifier);
+      if (!await erasure.ensureFresh()) return _scheduleRetry();
+      // Read after the check, which may have emptied it.
       final entries = await _store.all();
       var deliveredActivity = false;
       for (final e in entries) {
@@ -236,7 +277,7 @@ class PlaySyncNotifier extends _$PlaySyncNotifier {
         ref.read(streakRevisionProvider.notifier).bump();
       }
     } finally {
-      if (!_disposed) state = (await _store.all()).length;
+      if (!_disposed) state = await _pending();
     }
   }
 

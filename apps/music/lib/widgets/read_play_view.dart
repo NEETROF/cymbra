@@ -21,14 +21,15 @@ import '../courses/course_manifest.dart';
 import '../courses/lesson_pitch.dart';
 import '../courses/lesson_rhythm.dart';
 import '../courses/lesson_sounder.dart';
+import '../l10n/gen/app_localizations.dart';
 import '../services/audio_service.dart';
 import '../services/midi_service.dart';
 import '../src/rust/api/midi.dart' show MidiEvent, MidiEventKind;
 import '../state/note_label.dart';
-import '../theme/cymbra_theme.dart';
+import 'lesson_frame.dart';
 import 'lesson_keyboard.dart';
 import 'lesson_staff.dart';
-import 'reading_aid.dart' show namingConventionOf;
+import 'state_timers.dart';
 
 /// A course `readPlay` step (change: add-notation-courses, schema v2): read one
 /// or more notes on a [LessonStaff] and play them on the on-screen keyboard or
@@ -39,9 +40,12 @@ import 'reading_aid.dart' show namingConventionOf;
 /// A wrong key is never punished with lost progress: it flashes, is *heard*
 /// (screen taps sound through [LessonSounder]; a real instrument already sounds
 /// acoustically, so MIDI input is deliberately not echoed), and only costs the
-/// `flawless` flag reported to [onCompleted]. Note-name help on the awaited
-/// keys follows [ReadPlayBlock.labels] — shown from the start, revealed after
-/// two misses on the same target, or never.
+/// `flawless` flag reported to [onCompleted]. From the second miss on the same
+/// note, the wrong key is named and stays red until the next one. Help on the
+/// awaited keys follows [ReadPlayBlock.labels]: shown from the start, revealed
+/// with that second miss, or never.
+///
+/// Drawings: `Refonte-lecon-jouer-*`, `Refonte-lecon-aide-*`.
 class ReadPlayView extends ConsumerStatefulWidget {
   const ReadPlayView({
     super.key,
@@ -59,14 +63,13 @@ class ReadPlayView extends ConsumerStatefulWidget {
   ConsumerState<ReadPlayView> createState() => _ReadPlayViewState();
 }
 
-class _ReadPlayViewState extends ConsumerState<ReadPlayView> {
+class _ReadPlayViewState extends ConsumerState<ReadPlayView> with StateTimers {
   /// Non-empty by construction: the manifest parser declines a `readPlay`
   /// block without notes.
   late final List<LessonPitch> _notes = widget.block.notes;
 
   late final LessonSounder _sounder;
   StreamSubscription<MidiEvent>? _sub;
-  final Set<Timer> _timers = {};
 
   /// Next note to play (drill and melody); notes before it are done.
   int _index = 0;
@@ -75,7 +78,7 @@ class _ReadPlayViewState extends ConsumerState<ReadPlayView> {
   /// pitch in a chord still needs each of its entries.
   final Set<int> _doneIndexes = {};
 
-  /// Momentary press flash on the keyboard (a right or free press).
+  /// Momentary press flash on the keyboard (a right press).
   final Set<int> _held = {};
 
   /// Momentary coral flash on a judged-wrong key — a mistake must never wear
@@ -86,6 +89,9 @@ class _ReadPlayViewState extends ConsumerState<ReadPlayView> {
   /// note-name help in [LessonLabelMode.afterMiss].
   int _missStreak = 0;
   bool _flawed = false;
+
+  /// The wrong key being named, until the next key.
+  int? _named;
 
   /// Drill only: the short tertiary flash between a correct key and the queue
   /// advancing, during which input sounds but is not judged.
@@ -108,21 +114,8 @@ class _ReadPlayViewState extends ConsumerState<ReadPlayView> {
   @override
   void dispose() {
     _sub?.cancel();
-    for (final t in _timers) {
-      t.cancel();
-    }
     _sounder.dispose();
     super.dispose();
-  }
-
-  /// A cancellable delay that never leaks a timer past [dispose].
-  void _after(Duration d, VoidCallback fn) {
-    late final Timer t;
-    t = Timer(d, () {
-      _timers.remove(t);
-      if (mounted) fn();
-    });
-    _timers.add(t);
   }
 
   void _play(int pitch, {required bool fromScreen}) {
@@ -142,15 +135,18 @@ class _ReadPlayViewState extends ConsumerState<ReadPlayView> {
             ? setIdx == null
             : pitch != _notes[_index.clamp(0, _notes.length - 1)].midi);
     final flash = wrong ? _wrongFlash : _held;
-    setState(() => flash.add(pitch));
-    _after(const Duration(milliseconds: 260), () {
+    setState(() {
+      _named = null;
+      flash.add(pitch);
+    });
+    after(const Duration(milliseconds: 260), () {
       setState(() => flash.remove(pitch));
     });
     if (_advancing) return;
 
     if (widget.block.mode == ReadPlayMode.set) {
       if (setIdx == null) {
-        _miss();
+        _miss(pitch);
         return;
       }
       setState(() => _doneIndexes.add(setIdx));
@@ -159,14 +155,14 @@ class _ReadPlayViewState extends ConsumerState<ReadPlayView> {
     }
 
     if (wrong) {
-      _miss();
+      _miss(pitch);
       return;
     }
     if (widget.block.mode == ReadPlayMode.drill) {
       // Let the learner *see* the note validate on the staff before it is
       // replaced by the next one.
       setState(() => _advancing = true);
-      _after(const Duration(milliseconds: 350), _advance);
+      after(const Duration(milliseconds: 350), _advance);
     } else {
       _advance();
     }
@@ -181,10 +177,11 @@ class _ReadPlayViewState extends ConsumerState<ReadPlayView> {
     if (_index >= _notes.length) _complete();
   }
 
-  void _miss() {
+  void _miss(int pitch) {
     setState(() {
       _flawed = true;
       _missStreak++;
+      if (_missStreak >= 2) _named = pitch;
     });
   }
 
@@ -200,7 +197,7 @@ class _ReadPlayViewState extends ConsumerState<ReadPlayView> {
     if (_done) return;
     setState(() => _done = true);
     _sounder.chime();
-    _after(const Duration(milliseconds: 450), () {
+    after(const Duration(milliseconds: 450), () {
       widget.onCompleted(flawless: !_flawed);
     });
   }
@@ -221,19 +218,16 @@ class _ReadPlayViewState extends ConsumerState<ReadPlayView> {
     return [for (final p in _notes) LessonStaffElement(pitch: p, fig: fig)];
   }
 
-  Map<int, Color> _staffColors() => switch (widget.block.mode) {
-    ReadPlayMode.drill =>
-      _advancing || _done ? const {0: CymbraColors.tertiary} : const {},
+  Map<int, StaffMark> _marks() => switch (widget.block.mode) {
+    ReadPlayMode.drill => {if (_advancing || _done) 0: StaffMark.right},
     ReadPlayMode.melody => {
-      for (var i = 0; i < _index; i++) i: CymbraColors.tertiary,
-      if (_index < _notes.length) _index: CymbraColors.primary,
+      for (var i = 0; i < _index; i++) i: StaffMark.right,
+      if (_index < _notes.length) _index: StaffMark.current,
     },
-    ReadPlayMode.set => {
-      for (final i in _doneIndexes) i: CymbraColors.tertiary,
-    },
+    ReadPlayMode.set => {for (final i in _doneIndexes) i: StaffMark.right},
   };
 
-  /// The keys awaited right now — the keyboard's standing hint.
+  /// The keys awaited right now.
   Set<int> _required() {
     if (_done || _advancing || _index >= _notes.length) return {};
     if (widget.block.mode == ReadPlayMode.set) {
@@ -245,92 +239,100 @@ class _ReadPlayViewState extends ConsumerState<ReadPlayView> {
     return {_notes[_index].midi};
   }
 
-  /// Note names on the awaited keys, per [ReadPlayBlock.labels].
-  Map<int, String> _labels(BuildContext context, Set<int> required) {
-    final mode = widget.block.labels;
-    if (mode == LessonLabelMode.never) return const {};
-    if (mode == LessonLabelMode.afterMiss && _missStreak < 2) return const {};
-    final naming = namingConventionOf(context);
-    return {
-      for (final p in _notes)
-        if (required.contains(p.midi))
-          p.midi: p.name.label(
-            solfege: naming.solfege,
-            frenchRe: naming.frenchRe,
-          ),
-    };
+  /// Whether the awaited keys are shown, per [ReadPlayBlock.labels].
+  bool get _helped => switch (widget.block.labels) {
+    LessonLabelMode.always => true,
+    LessonLabelMode.afterMiss => _missStreak >= 2,
+    LessonLabelMode.never => false,
+  };
+
+  /// A wrong key takes the spelling the exercise uses.
+  String _wrongName(BuildContext context, int pitch) => lessonKeyName(
+    context,
+    pitch,
+    flat: widget.block.keyFifths < 0 || _notes.any((note) => note.alter < 0),
+  );
+
+  /// The sentence that names the wrong key.
+  String? _wasNote(BuildContext context) {
+    final named = _named;
+    if (named == null) return null;
+    final l10n = AppLocalizations.of(context);
+    final name = _wrongName(context, named);
+    // The right name, an octave away.
+    return _required().any((pitch) => pitch % 12 == named % 12)
+        ? l10n.lessonWasOtherNote(name)
+        : l10n.lessonWasNote(name);
   }
 
-  bool _dotDone(int i) => i < _index || (i == _index && (_advancing || _done));
+  String _prompt(BuildContext context) {
+    final asked = resolveInline(
+      widget.block.prompt,
+      Localizations.localeOf(context).languageCode,
+    );
+    if (_named == null || !_helped) return asked;
+    final l10n = AppLocalizations.of(context);
+    if (widget.block.mode == ReadPlayMode.set) {
+      return l10n.lessonStillToFind(
+        [
+          for (final (i, note) in _notes.indexed)
+            if (!_doneIndexes.contains(i)) lessonNoteName(context, note.name),
+        ].join(', '),
+      );
+    }
+    return l10n.lessonHereIs(
+      lessonNoteName(context, _current.name),
+      l10n.lessonNotePlace(staffPlaceOf(_current.staffStep(_clef))),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final block = widget.block;
-    final lang = Localizations.localeOf(context).languageCode;
-    final naming = namingConventionOf(context);
+    final named = _named;
+    final namedLabel = named == null
+        ? const <int, String>{}
+        : {named: _wrongName(context, named)};
     final required = _required();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                resolveInline(block.prompt, lang),
-                style: const TextStyle(
-                  color: CymbraColors.onSurface,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-            if (_done)
-              const Icon(Icons.check_circle, color: CymbraColors.tertiary),
-          ],
-        ),
-        const SizedBox(height: 12),
-        if (block.mode == ReadPlayMode.drill) ...[
-          Row(
-            children: [
-              for (var i = 0; i < _notes.length; i++)
-                Padding(
-                  padding: EdgeInsets.only(left: i == 0 ? 0 : 6),
-                  child: Container(
-                    key: Key('readplay-dot-$i'),
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: _dotDone(i)
-                          ? CymbraColors.tertiary
-                          : CymbraColors.outline,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 8),
-        ],
-        LessonStaff(
-          clef: _clef,
-          keyFifths: block.keyFifths,
-          elements: _staffElements(),
-          elementColors: _staffColors(),
-          stacked: block.mode == ReadPlayMode.set,
-        ),
-        const SizedBox(height: 12),
-        LessonKeyboard(
-          paintKey: const Key('readplay-keyboard'),
-          rangeTargets: [for (final p in _notes) p.midi],
-          activeNotes: _held,
-          requiredNotes: required,
-          wrongNotes: _wrongFlash,
-          noteLabels: _labels(context, required),
-          solfege: naming.solfege,
-          frenchRe: naming.frenchRe,
-          onKeyDown: (pitch) => _play(pitch, fromScreen: true),
-        ),
-      ],
+    final hinted = _helped ? required : const <int>{};
+    return LessonFrame(
+      promptStart: _wasNote(context),
+      prompt: _prompt(context),
+      body: LessonStaff(
+        clef: _clef,
+        keyFifths: block.keyFifths,
+        elements: _staffElements(),
+        marks: _marks(),
+        stacked: block.mode == ReadPlayMode.set,
+        scale: block.mode == ReadPlayMode.melody
+            ? LessonStaffScale.picture
+            : LessonStaffScale.exercise,
+      ),
+      answerKind: LessonAnswerKind.keyboard,
+      answer: LessonKeyboard(
+        paintKey: const Key('readplay-keyboard'),
+        rangeTargets: [for (final p in _notes) p.midi],
+        correct: _held,
+        hinted: hinted,
+        wrong: {..._wrongFlash, ?named},
+        labels: {
+          for (final note in _notes)
+            if (hinted.contains(note.midi))
+              note.midi: lessonNoteName(context, note.name),
+          ...namedLabel,
+        },
+        onKeyDown: (pitch) => _play(pitch, fromScreen: true),
+      ),
     );
   }
 }
+
+/// The place of a note for `lessonNotePlace`, from its half spaces above the
+/// lowest line.
+String staffPlaceOf(int step) => switch (step) {
+  < -1 => 'below',
+  -1 => 'justBelow',
+  9 => 'justAbove',
+  > 9 => 'above',
+  _ => step.isEven ? 'line${step ~/ 2 + 1}' : 'space${step ~/ 2 + 1}',
+};

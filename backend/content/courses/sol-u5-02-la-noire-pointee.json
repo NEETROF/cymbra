@@ -35,16 +35,16 @@
       "en": "Feel the dotted quarter: a beat and a half",
       "fr": "Sentir la noire pointée : un temps et demi",
       "es": "Sentir la negra con puntillo: un tiempo y medio",
-      "it": "Sentire la semiminima col punto: un movimento e mezzo"
+      "it": "Sentire la semiminima col punto: un tempo e mezzo"
     },
     "blocks": [
       {
         "type": "text",
         "text": {
-          "en": "A small dot after a note stretches it by half its value. The dotted quarter is the heartbeat of countless melodies.",
-          "fr": "Un petit point après une note l'allonge de la moitié de sa valeur. La noire pointée est le cœur de mille mélodies.",
-          "es": "Un puntito tras una nota la alarga la mitad de su valor. La negra con puntillo late en mil melodías.",
-          "it": "Un puntino dopo una nota la allunga della metà del suo valore. La semiminima col punto batte in mille melodie."
+          "en": "A dot written after a note adds half of its length. The quarter note lasts one beat, so the dotted quarter note lasts one and a half.",
+          "fr": "Un point écrit après une note ajoute la moitié de sa durée. La noire dure un temps ; la noire pointée dure donc un temps et demi.",
+          "es": "Un puntillo escrito después de una nota añade la mitad de su duración. La negra dura un tiempo; la negra con puntillo dura entonces un tiempo y medio.",
+          "it": "Un punto scritto dopo una nota aggiunge metà della sua durata. La semiminima dura un tempo; la semiminima col punto dura quindi un tempo e mezzo."
         }
       },
       {
@@ -60,7 +60,7 @@
           "en": "The dot stretches C to a beat and a half — D slips in on the 'and' of two.",
           "fr": "Le point étire do sur un temps et demi — ré se glisse sur le « et » du deuxième temps.",
           "es": "El puntillo alarga el do a un tiempo y medio: re se cuela en el 'y' del segundo tiempo.",
-          "it": "Il punto allunga il do a un movimento e mezzo: re entra sul 'e' del secondo movimento."
+          "it": "Il punto allunga il do a un tempo e mezzo: re entra sul 'e' del secondo tempo."
         }
       },
       {
@@ -75,10 +75,10 @@
         "beatType": 4,
         "bpm": 60,
         "prompt": {
-          "en": "Tap on 'ONE', then wait — the next tap falls on the 'and' of two.",
-          "fr": "Tape sur « UN », puis attends — le tap suivant tombe sur le « et » du deuxième temps.",
-          "es": "Toca en 'UN' y espera: el siguiente toque cae en el 'y' del segundo tiempo.",
-          "it": "Batti su 'UNO' e aspetta: il colpo successivo cade sul 'e' del secondo movimento."
+          "en": "Tap on 1. Then tap after the click of 2, halfway between 2 and 3. Then tap on 3 and on 4.",
+          "fr": "Tape sur 1. Tape ensuite après le clic du 2, au milieu entre 2 et 3. Puis tape sur 3 et sur 4.",
+          "es": "Toca en el 1. Luego toca después del clic del 2, a medio camino entre el 2 y el 3. Después toca en el 3 y en el 4.",
+          "it": "Batti su 1. Poi batti dopo il clic del 2, a metà tra 2 e 3. Infine batti su 3 e su 4."
         }
       },
       {
@@ -94,21 +94,21 @@
             "en": "A beat and a half",
             "fr": "Un temps et demi",
             "es": "Un tiempo y medio",
-            "it": "Un movimento e mezzo"
+            "it": "Un tempo e mezzo"
           },
           {
             "en": "Two beats",
             "fr": "Deux temps",
             "es": "Dos tiempos",
-            "it": "Due movimenti"
+            "it": "Due tempi"
           }
         ],
         "answerIndex": 0,
         "feedback": {
-          "en": "The dot adds half the value: one beat plus a half makes a beat and a half.",
-          "fr": "Le point ajoute la moitié de la valeur : un temps plus une moitié, cela fait un temps et demi.",
-          "es": "El puntillo añade la mitad del valor: un tiempo más medio hacen un tiempo y medio.",
-          "it": "Il punto aggiunge metà del valore: un movimento più mezzo fa un movimento e mezzo."
+          "en": "The dot adds half the length: one beat plus a half makes a beat and a half.",
+          "fr": "Le point ajoute la moitié de la durée : un temps plus une moitié, cela fait un temps et demi.",
+          "es": "El puntillo añade la mitad de la duración: un tiempo más medio hacen un tiempo y medio.",
+          "it": "Il punto aggiunge metà della durata: un tempo più mezzo fa un tempo e mezzo."
         }
       },
       {
@@ -122,10 +122,10 @@
         "beatType": 4,
         "bpm": 60,
         "prompt": {
-          "en": "Same start, calm ending: 'ONE … and-of-two … THREE', and let the half note ring.",
-          "fr": "Même départ, fin posée : « UN … et-de-deux … TROIS », et laisse sonner la blanche.",
-          "es": "Mismo comienzo, final tranquilo: 'UN… y-de-dos… TRES', y deja sonar la blanca.",
-          "it": "Stesso inizio, finale calmo: 'UNO… e-di-due… TRE', e lascia suonare la minima."
+          "en": "The same start, then tap just once more, on 3: the half note lasts until the end.",
+          "fr": "Le même départ, puis tape une seule fois, sur 3 : la blanche dure jusqu'à la fin.",
+          "es": "El mismo comienzo y luego toca una sola vez, en el 3: la blanca dura hasta el final.",
+          "it": "Lo stesso inizio, poi batti una volta sola, su 3: la minima dura fino alla fine."
         }
       },
       {
@@ -140,19 +140,19 @@
         "beatType": 4,
         "bpm": 60,
         "prompt": {
-          "en": "The dotted figure moved to the middle of the bar — listen for 'one, TWO … and-of-three, four'.",
-          "fr": "La figure pointée s'est déplacée au milieu de la mesure — guette « un, DEUX … et-de-trois, quatre ».",
-          "es": "La figura con puntillo se movió al centro del compás: busca 'un, DOS… y-de-tres, cuatro'.",
-          "it": "La figura col punto si è spostata al centro della battuta: cerca 'uno, DUE… e-di-tre, quattro'."
+          "en": "Tap on 1 and on 2, then between 3 and 4, then on 4.",
+          "fr": "Tape sur 1 et sur 2, puis entre 3 et 4, puis sur 4.",
+          "es": "Toca en el 1 y en el 2, luego entre el 3 y el 4, y luego en el 4.",
+          "it": "Batti su 1 e su 2, poi tra 3 e 4, poi su 4."
         }
       },
       {
         "type": "text",
         "text": {
-          "en": "The dot adds half the value: a dotted quarter lasts a beat and a half. You tapped it — now you'll recognize it everywhere.",
-          "fr": "Le point ajoute la moitié de la valeur : une noire pointée dure un temps et demi. Tu l'as tapée — tu la reconnaîtras partout.",
-          "es": "El puntillo añade la mitad del valor: una negra con puntillo dura un tiempo y medio. La tocaste, y ahora la reconocerás en todas partes.",
-          "it": "Il punto aggiunge metà del valore: una semiminima col punto dura un movimento e mezzo. L'hai battuta — ora la riconoscerai ovunque."
+          "en": "The dot adds half the length: a dotted quarter lasts a beat and a half. You tapped it — now you'll recognize it everywhere.",
+          "fr": "Le point ajoute la moitié de la durée : une noire pointée dure un temps et demi. Tu l'as tapée — tu la reconnaîtras partout.",
+          "es": "El puntillo añade la mitad de la duración: una negra con puntillo dura un tiempo y medio. La tocaste, y ahora la reconocerás en todas partes.",
+          "it": "Il punto aggiunge metà della durata: una semiminima col punto dura un tempo e mezzo. L'hai battuta — ora la riconoscerai ovunque."
         }
       }
     ]

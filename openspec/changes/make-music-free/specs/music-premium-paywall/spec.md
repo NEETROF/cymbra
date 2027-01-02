@@ -1,41 +1,28 @@
 # Spec Delta
 
-## MODIFIED Requirements
+## REMOVED Requirements
+
+### Requirement: Channel-aware purchase entry per platform
+
+**Reason**: Nothing is for sale any more (`music-free-offer`).
+**Migration**: None. The server answers installed versions that nothing can be bought.
+
+### Requirement: Locked surfaces upsell in place, plan status lives in account settings
+
+**Reason**: Nothing is locked behind a plan, and the app has no plan screen.
+**Migration**: A running subscription is managed on the store's page or from the site's account page (`music-free-offer`).
+
+### Requirement: Trial testers see their trial end and can still subscribe; betas are listed
+
+**Reason**: Nothing is for sale any more (`music-free-offer`).
+**Migration**: The site's account page shows the trial end and lists the betas.
+
+### Requirement: Restore purchases and refresh are always reachable
+
+**Reason**: The app sells nothing, so it has nothing to restore.
+**Migration**: The server keeps the plan sync that installed versions call.
 
 ### Requirement: Plan-only downloads are purged at the next connection after the plan lapses
 
-While the Premium offer is on, the app SHALL delete its local copies of **plan-only** downloads
-at the first connection after the plan has dropped to `free` (past grace): catalog SoundFonts
-no longer owned and the offline cache of **catalog** scores. The user's own uploads SHALL be
-kept. The server's answer SHALL drive the purge, and it SHALL be announced, never silent. While
-the offer is off, the app SHALL purge nothing.
-
-#### Scenario: Purge on reconnect after a trial
-
-- **WHEN** the offer is on and a former trial tester opens the app online after their trial ended
-- **THEN** premium SoundFont files and cached catalog scores are deleted, own uploads' cache is kept, and a localized notice explains it
-
-#### Scenario: Nothing purged while premium
-
-- **WHEN** a trial tester who purchased premium reconnects after the trial end
-- **THEN** no local content is deleted
-
-#### Scenario: Offline device past the end
-
-- **WHEN** the offer is on and a device stays offline past `ends_at + grace` of its last known snapshot
-- **THEN** the app stops opening plan-only content until it reconnects
-
-#### Scenario: Purge is not silent
-
-- **WHEN** the purge runs
-- **THEN** the user sees a localized message and no raw technical string
-
-#### Scenario: Nothing purged while the offer is off
-
-- **WHEN** a plan ends while the Premium offer is switched off
-- **THEN** no download is deleted and all of them still open, online and offline
-
-#### Scenario: The date was announced
-
-- **WHEN** a plan is about to end while the offer is on
-- **THEN** the plan status has already told the user the date
+**Reason**: No download depends on a plan.
+**Migration**: Downloads stay on the device (`music-free-offer`).

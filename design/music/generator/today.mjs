@@ -246,7 +246,7 @@ for(const f of ['D','T','P']){const p=PL[f],ph=f==='P',W=F[f].w,HH=F[f].h,dx={D:
  for(const f of ['D','T','P']){prof(f,0,'Profil',10);prof(f,f==='P'?1267:1216,'Profil-suite',11);}}
 
 // sons, as laid out by the real screen (positions measured on a render of the app itself)
-{const L_=[['Upright Piano KW',132.4,0,'CC0 1.0'],['Standard Kit',93.4,1,'MIT'],['Salamander Grand Piano',187.4,0,'CC-BY-3.0 · Alexander Holm',120],['Piano feutré',92.2,0,'CC0-1.0'],['Clavecin',64.1,0,'CC0-1.0',80,'@leo'],['Piano électrique',122.7,0,'CC0-1.0',200],['Orgue de chapelle',136,0,'CC0-1.0',250,'',1],['Batterie jazz',94.2,1,'CC0-1.0'],['',0,0,'']];
+{const L_=[['Upright Piano KW',132.4,0,'CC0 1.0'],['Standard Kit',93.4,1,'MIT'],['Salamander Grand Piano',187.4,0,'CC-BY-3.0 · Alexander Holm',120],['Piano feutré',92.2,0,'CC0-1.0'],['Clavecin',64.1,0,'CC0-1.0',80,'@leo'],['Piano électrique',122.7,0,'CC0-1.0',200],['Orgue d’église',136,0,'CC0-1.0',250,'',1],['Batterie jazz',94.2,1,'CC0-1.0'],['',0,0,'']];
  for(const f of ['D','T','P']){const p=f==='P',W=F[f].w,t0=f==='T'?32:0,l=p?62:0,r=p?894:W,bot={D:900,T:1012,P:419}[f],pc=c.pc;let b='';
   const pill=(x,y,s,d)=>R(x,y,d?58.1:46.4,23,`background: ${d?'#4EDEA326':'#CCC3D826'}; border-radius: 8px; ${'display: flex; align-items: center; justify-content: center'}; font-size: 11px; font-weight: 600; letter-spacing: .4px; color: ${d?'#4EDEA3':c.onv}`,s);
   const card=(y,h)=>R(l+12,y+4,r-l-24,h-8,`background: ${c.hi}; border-radius: 12px; box-shadow: 0 0 0 1px #0006`);

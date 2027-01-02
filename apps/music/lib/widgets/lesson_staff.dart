@@ -14,28 +14,80 @@
 
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show listEquals, mapEquals;
 import 'package:flutter/material.dart';
 
 import '../courses/course_manifest.dart' show LessonStaffElement, LessonTimeSig;
 import '../courses/lesson_pitch.dart';
-import '../courses/lesson_rhythm.dart';
-import '../painters/smufl.dart';
-import '../state/note_label.dart';
-import '../theme/cymbra_theme.dart';
-import 'reading_aid.dart' show namingConventionOf;
+import '../l10n/gen/app_localizations.dart';
+import '../layout/device_class.dart';
+import '../painters/lesson_staff_painter.dart';
+import '../theme/cymbra_metrics.dart';
+import '../theme/cymbra_tokens.dart';
+import 'lesson_frame.dart' show drawnFormatOf, lessonNoteName;
 
-/// The teaching staff every interactive solfège block draws on (change:
-/// add-notation-courses, schema v2): five lines, a clef, an optional key/time
-/// signature and hand-authored [elements] (notes and rests), with per-element
-/// colour overrides for exercise feedback, an optional [ghost] preview note,
-/// localized note-name [labels], and — when [onTapStep] is set — tap-to-step
-/// hit-testing (the `placeNote` interaction).
+/// What an exercise says about one note of the staff.
+enum StaffMark {
+  /// The note to play now, among others.
+  current,
+
+  /// Found.
+  right,
+}
+
+/// How large a lesson staff may get.
+enum LessonStaffScale {
+  /// One question above the keyboard or the answers.
+  exercise(desktop: 28, tablet: 32, phone: 14, width: 700, phoneWidth: 400),
+
+  /// A few notes in a row, in the placement test.
+  row(desktop: 28, tablet: 28, phone: 13, width: 764, phoneWidth: 434),
+
+  /// A picture to look at.
+  picture(desktop: 34, tablet: 34, phone: 19, width: 1080, phoneWidth: 620),
+
+  /// Large enough to aim at a line.
+  placing(desktop: 42, tablet: 42, phone: 19, width: 900, phoneWidth: 560),
+
+  /// The start of a lesson, beside its title.
+  excerpt(desktop: 18, tablet: 18, phone: 11, width: 520, phoneWidth: 360),
+
+  /// The notes alone, from side to side, on the paper of today's session.
+  session(
+    desktop: 16,
+    tablet: 16,
+    phone: 9.5,
+    width: 300,
+    phoneWidth: 180,
+    bare: true,
+  );
+
+  const LessonStaffScale({
+    required this.desktop,
+    required this.tablet,
+    required this.phone,
+    required this.width,
+    required this.phoneWidth,
+    this.bare = false,
+  });
+
+  final double desktop;
+  final double tablet;
+  final double phone;
+  final double width;
+  final double phoneWidth;
+
+  /// Without margins, nor anything written under the notes.
+  final bool bare;
+}
+
+/// The staff every lesson draws on: a clef, a key and a time signature, and
+/// hand-written [elements]. It fills its box, up to the size of its [scale].
 ///
-/// Purpose-built for lessons rather than reusing the engraving painters: an
-/// exercise needs arbitrary highlights, ghost previews and step hit-testing,
-/// none of which the score-driven painters expose — while all the glyph work
-/// comes from the shared [Smufl] toolbox, so it stays visually consistent.
+/// To be placed on paper. With [onTapStep], touching a line or a space tells
+/// which one.
+///
+/// Drawings: `Refonte-lecon-portee-*`, `Refonte-lecon-jouer-*`,
+/// `Refonte-lecon-placer-*`.
 class LessonStaff extends StatelessWidget {
   const LessonStaff({
     super.key,
@@ -43,13 +95,14 @@ class LessonStaff extends StatelessWidget {
     this.keyFifths = 0,
     this.time,
     this.elements = const [],
-    this.elementColors = const {},
+    this.marks = const {},
     this.labels = false,
     this.stacked = false,
+    this.places,
     this.ghost,
-    this.ghostColor,
     this.onTapStep,
-    this.height = 128,
+    this.scale = LessonStaffScale.exercise,
+    this.onBeats = false,
   });
 
   final LessonClef clef;
@@ -57,357 +110,187 @@ class LessonStaff extends StatelessWidget {
   final LessonTimeSig? time;
   final List<LessonStaffElement> elements;
 
-  /// Per-element ink override (element index → colour) for exercise feedback —
-  /// e.g. the awaited note in primary, a validated one in tertiary.
-  final Map<int, Color> elementColors;
+  /// By rank of the element. The others take the colour of their hand.
+  final Map<int, StaffMark> marks;
 
-  /// Draw the localized note name under each pitched element.
+  /// Writes the name of each note under it.
   final bool labels;
 
-  /// Draw every element at the same x (a chord) instead of left-to-right.
+  /// Draws every note at the same place: a chord.
   final bool stacked;
 
-  /// A translucent preview note (the `placeNote` finger-follow affordance).
+  /// Number of places kept, for notes that come one by one.
+  final int? places;
+
+  /// A note put in the wrong place, drawn after the others.
   final LessonPitch? ghost;
-  final Color? ghostColor;
 
-  /// When set, a tap reports the nearest staff step (half staff-spaces above
-  /// the bottom line, ledger territory included) and the staff is tappable.
+  /// Called with the line or space touched, in half spaces from the lowest
+  /// line.
   final ValueChanged<int>? onTapStep;
+  final LessonStaffScale scale;
 
-  final double height;
+  /// Gives each note the width it lasts, over every beat of the bar.
+  final bool onBeats;
 
-  /// Staff-space and bottom-line y for a paint area of [h] — one shared
-  /// geometry for painting and hit-testing.
-  static ({double s, double bottom}) geometryFor(double h) =>
-      (s: h / 9, bottom: h * 0.66);
-
-  /// The staff step nearest to a tap at [dy] in a paint area of [h], clamped to
-  /// the teachable range (3 ledger positions out on each side).
-  static int stepAt(double dy, double h) {
-    final g = geometryFor(h);
-    return ((g.bottom - dy) / (g.s / 2)).round().clamp(-6, 14);
+  /// First beat and length of each element, or null when one of them does not
+  /// fall on a beat.
+  List<({int first, int length})>? get _beats {
+    final time = this.time;
+    if (time == null || stacked) return null;
+    final beats = <({int first, int length})>[];
+    var at = 0;
+    for (final element in elements) {
+      final length = element.fig.beats(time.beatType);
+      if (length < 1 || length != length.roundToDouble()) return null;
+      beats.add((first: at, length: length.round()));
+      at += length.round();
+    }
+    return beats;
   }
 
   @override
-  Widget build(BuildContext context) {
-    final naming = namingConventionOf(context);
-    final painter = _LessonStaffPainter(
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => _staff(context, constraints),
+  );
+
+  Widget _staff(BuildContext context, BoxConstraints constraints) {
+    final compact = context.metrics.compact;
+    final tokens = context.tokens;
+    final beats = _beats;
+    final spread = onBeats && beats != null && beats.isNotEmpty;
+    final slots = spread
+        ? _slotsOver(beats)
+        : places ?? (stacked ? 1 : elements.length);
+    final names = scale.bare
+        ? const <StaffName>[]
+        : spread
+        ? _namesOver(context, beats, slots)
+        : _namesUnder(context, beats);
+    final size = Size(
+      math.min(
+        constraints.maxWidth -
+            (scale.bare
+                ? 0
+                : compact
+                ? 28
+                : 56),
+        compact ? scale.phoneWidth : scale.width,
+      ),
+      constraints.maxHeight,
+    );
+    final geometry = LessonStaffGeometry.fit(
+      size: size,
+      maxSpace: switch (drawnFormatOf(context)) {
+        DeviceClass.phone => scale.phone,
+        DeviceClass.tablet => scale.tablet,
+        DeviceClass.desktop => scale.desktop,
+      },
       clef: clef,
+      slots: math.max(1, slots),
       keyFifths: keyFifths,
-      time: time,
-      elements: elements,
-      elementColors: elementColors,
-      labels: labels,
-      stacked: stacked,
-      ghost: ghost,
-      ghostColor: ghostColor ?? CymbraColors.primary.withValues(alpha: 0.45),
-      solfege: naming.solfege,
-      frenchRe: naming.frenchRe,
+      time: time != null,
+      names: names.isNotEmpty,
+      barline: spread,
+      pitches: [for (final element in elements) ?element.pitch, ?ghost],
+      tappable: this.onTapStep != null,
     );
     final paint = CustomPaint(
-      size: Size(double.infinity, height),
-      painter: painter,
-    );
-    if (onTapStep == null) return SizedBox(height: height, child: paint);
-    return SizedBox(
-      height: height,
-      child: GestureDetector(
-        key: const Key('lesson-staff-tap'),
-        behavior: HitTestBehavior.opaque,
-        onTapDown: (d) => onTapStep!(stepAt(d.localPosition.dy, height)),
-        child: paint,
+      size: size,
+      painter: LessonStaffPainter(
+        tokens: tokens,
+        geometry: geometry,
+        clef: clef,
+        keyFifths: keyFifths,
+        time: time,
+        elements: elements,
+        slots: [
+          if (spread)
+            for (final beat in beats) beat.first.toDouble(),
+        ],
+        colors: {
+          for (final MapEntry(:key, :value) in marks.entries)
+            key: switch (value) {
+              StaffMark.current => tokens.accent,
+              StaffMark.right => tokens.success,
+            },
+        },
+        names: names,
+        stacked: stacked,
+        barline: spread,
+        ghost: ghost,
+        ghostSlot: elements.length.toDouble(),
       ),
     );
-  }
-}
-
-class _LessonStaffPainter extends CustomPainter {
-  _LessonStaffPainter({
-    required this.clef,
-    required this.keyFifths,
-    required this.time,
-    required this.elements,
-    required this.elementColors,
-    required this.labels,
-    required this.stacked,
-    required this.ghost,
-    required this.ghostColor,
-    required this.solfege,
-    required this.frenchRe,
-  });
-
-  final LessonClef clef;
-  final int keyFifths;
-  final LessonTimeSig? time;
-  final List<LessonStaffElement> elements;
-  final Map<int, Color> elementColors;
-  final bool labels;
-  final bool stacked;
-  final LessonPitch? ghost;
-  final Color ghostColor;
-  final bool solfege;
-  final bool frenchRe;
-
-  static const Color _ink = CymbraColors.onSurface;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final g = LessonStaff.geometryFor(size.height);
-    final s = g.s;
-    final bottom = g.bottom;
-    const left = 8.0;
-    final right = size.width - 8.0;
-
-    final linePaint = Paint()
-      ..color = CymbraColors.onSurfaceVariant.withValues(alpha: 0.7)
-      ..strokeWidth = Smufl.staffLineThickness * s;
-    for (var i = 0; i < 5; i++) {
-      final y = bottom - i * s;
-      canvas.drawLine(Offset(left, y), Offset(right, y), linePaint);
-    }
-
-    // Clef: treble sits on line 2, bass on line 4.
-    var x = left + s * 0.6;
-    if (clef == LessonClef.treble) {
-      Smufl.draw(canvas, Smufl.gClef, x, bottom - s, s, _ink);
-    } else {
-      Smufl.draw(canvas, Smufl.fClef, x, bottom - 3 * s, s, _ink);
-    }
-    x += 3.2 * s;
-    x += Smufl.drawKeySignature(
-      canvas,
-      x,
-      bottom,
-      s,
-      keyFifths,
-      clef == LessonClef.bass,
-      _ink,
+    final onTapStep = this.onTapStep;
+    return Center(
+      child: onTapStep == null
+          ? paint
+          : GestureDetector(
+              key: const Key('lesson-staff-tap'),
+              behavior: HitTestBehavior.opaque,
+              // Where it is touched matters: nothing to read aloud.
+              excludeFromSemantics: true,
+              onTapDown: (d) => onTapStep(geometry.stepAt(d.localPosition.dy)),
+              child: paint,
+            ),
     );
-    final t = time;
-    if (t != null) {
-      x += Smufl.drawTimeSignature(
-        canvas,
-        x,
-        bottom,
-        s,
-        t.beats,
-        t.beatType,
-        _ink,
-      );
-    }
-    x += s * 0.8;
-
-    // Elements over the remaining width (or stacked as a chord). The gap is
-    // CAPPED at a musical distance: on a wide landscape screen, notes spread
-    // edge-to-edge stop reading as one phrase.
-    if (elements.isNotEmpty) {
-      final span = right - s - x;
-      final gap = stacked || elements.length == 1
-          ? 0.0
-          : math.min(span / (elements.length - 1), 4.5 * s);
-      // Centre the (possibly narrower) run on the remaining staff.
-      final runWidth = gap * (elements.length - 1);
-      final start = stacked ? x + span / 2 : x + (span - runWidth) / 2;
-      for (var i = 0; i < elements.length; i++) {
-        _drawElement(canvas, i, elements[i], start + gap * i, bottom, s);
-      }
-    }
-
-    final gp = ghost;
-    if (gp != null) {
-      final cx = x + (right - s - x) / 2;
-      _drawNote(
-        canvas,
-        gp,
-        const RhythmFigure(NoteFigure.quarter),
-        cx,
-        bottom,
-        s,
-        ghostColor,
-      );
-    }
   }
 
-  void _drawElement(
-    Canvas canvas,
-    int index,
-    LessonStaffElement e,
-    double cx,
-    double bottom,
-    double s,
+  int get _bar => time?.beats ?? 1;
+
+  /// Whole bars, for the [beats] to fall in.
+  int _slotsOver(List<({int first, int length})> beats) {
+    final total = beats.last.first + beats.last.length;
+    return math.max(_bar, (total / _bar).ceil() * _bar);
+  }
+
+  /// Under a staff that shows every beat: the names, or the count.
+  List<StaffName> _namesOver(
+    BuildContext context,
+    List<({int first, int length})> beats,
+    int slots,
+  ) => labels
+      ? _noteNames(context, (i) => beats[i].first)
+      : [
+          for (var beat = 0; beat < slots; beat++)
+            (slot: beat.toDouble(), text: '${beat % _bar + 1}', color: null),
+        ];
+
+  /// Under a staff with one place for each note: the names, or the beats each
+  /// one lasts.
+  List<StaffName> _namesUnder(
+    BuildContext context,
+    List<({int first, int length})>? beats,
   ) {
-    final color = elementColors[index] ?? _ink;
-    if (e.fig.rest) {
-      _drawRest(canvas, e.fig, cx, bottom, s, color);
-      return;
-    }
-    final pitch = e.pitch!;
-    _drawNote(canvas, pitch, e.fig, cx, bottom, s, color);
-    if (labels) {
-      final name = pitch.name.label(solfege: solfege, frenchRe: frenchRe);
-      final tp = TextPainter(
-        text: TextSpan(
-          text: name,
-          style: TextStyle(
-            color: color == _ink ? CymbraColors.onSurfaceVariant : color,
-            fontSize: (s * 1.15).clamp(9.0, 14.0),
-            fontWeight: FontWeight.w600,
-            fontFamilyFallback: const [Smufl.fontFamily],
-          ),
+    if (labels) return _noteNames(context, (i) => i);
+    final l10n = AppLocalizations.of(context);
+    return [
+      for (final (i, beat) in (beats ?? const []).indexed)
+        (
+          slot: i.toDouble(),
+          text: _count(l10n, beat.first % _bar + 1, beat.length),
+          color: null,
         ),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      tp.paint(canvas, Offset(cx - tp.width / 2, bottom + 2.2 * s));
-    }
+    ];
   }
 
-  void _drawRest(
-    Canvas canvas,
-    RhythmFigure fig,
-    double cx,
-    double bottom,
-    double s,
-    Color color,
-  ) {
-    // SMuFL rest origins: the whole rest hangs from line 4, the others centre
-    // on the middle line.
-    final (glyph, y) = switch (fig.figure) {
-      NoteFigure.whole => (Smufl.restWhole, bottom - 3 * s),
-      NoteFigure.half => (Smufl.restHalf, bottom - 2 * s),
-      NoteFigure.eighth => (Smufl.rest8th, bottom - 2 * s),
-      NoteFigure.sixteenth => (Smufl.rest16th, bottom - 2 * s),
-      _ => (Smufl.restQuarter, bottom - 2 * s),
-    };
-    Smufl.draw(canvas, glyph, cx, y, s, color, centerX: true);
-    _drawDots(canvas, fig.dots, cx + s, bottom - 2.5 * s, s, color);
+  List<StaffName> _noteNames(
+    BuildContext context,
+    int Function(int element) slotOf,
+  ) => [
+    for (final (i, element) in elements.indexed)
+      if (element.pitch case final pitch? when !element.fig.rest)
+        (
+          slot: slotOf(i).toDouble(),
+          text: lessonNoteName(context, pitch.name),
+          color: marks[i] == StaffMark.right ? context.tokens.success : null,
+        ),
+  ];
+
+  String _count(AppLocalizations l10n, int first, int length) {
+    if (length == 1) return '$first';
+    final several = length == 2 ? 'two' : 'more';
+    return l10n.lessonBeats(several, first, first + length - 1);
   }
-
-  void _drawNote(
-    Canvas canvas,
-    LessonPitch pitch,
-    RhythmFigure fig,
-    double cx,
-    double bottom,
-    double s,
-    Color color,
-  ) {
-    final step = pitch.staffStep(clef);
-    final y = bottom - step * (s / 2);
-    final headLeft = cx - Smufl.noteheadWidth * s / 2;
-
-    // Ledger lines toward the note, above and below the staff.
-    final ledgerPaint = Paint()
-      ..color = color
-      ..strokeWidth = Smufl.legerLineThickness * s;
-    final ext = Smufl.legerLineExtension * s;
-    for (var l = -2; l >= step; l -= 2) {
-      final ly = bottom - l * (s / 2);
-      canvas.drawLine(
-        Offset(headLeft - ext, ly),
-        Offset(headLeft + Smufl.noteheadWidth * s + ext, ly),
-        ledgerPaint,
-      );
-    }
-    for (var l = 10; l <= step; l += 2) {
-      final ly = bottom - l * (s / 2);
-      canvas.drawLine(
-        Offset(headLeft - ext, ly),
-        Offset(headLeft + Smufl.noteheadWidth * s + ext, ly),
-        ledgerPaint,
-      );
-    }
-
-    // Engrave the accidental only when the key signature does not already
-    // carry it — the armure's whole point, kept visually honest in lessons.
-    if (pitch.alter != keySignatureAlter(keyFifths, pitch.step)) {
-      final glyph = switch (pitch.alter) {
-        -2 => Smufl.accidentalDoubleFlat,
-        -1 => Smufl.accidentalFlat,
-        0 => Smufl.accidentalNatural,
-        2 => Smufl.accidentalDoubleSharp,
-        _ => Smufl.accidentalSharp,
-      };
-      Smufl.draw(canvas, glyph, headLeft - 1.3 * s, y, s, color);
-    }
-
-    final head = switch (fig.figure) {
-      NoteFigure.whole => Smufl.noteheadWhole,
-      NoteFigure.half => Smufl.noteheadHalf,
-      _ => Smufl.noteheadBlack,
-    };
-    Smufl.draw(canvas, head, headLeft, y, s, color);
-    _drawDots(
-      canvas,
-      fig.dots,
-      headLeft + Smufl.noteheadWidth * s,
-      // A dot sits in the space above a line-note, beside a space-note.
-      step.isEven ? y - s / 2 : y,
-      s,
-      color,
-    );
-
-    if (fig.figure == NoteFigure.whole) return;
-
-    // Stem: up below the middle line, down at and above it.
-    final stemUp = step < 4;
-    final stemPaint = Paint()
-      ..color = color
-      ..strokeWidth = Smufl.stemThickness * s
-      ..strokeCap = StrokeCap.round;
-    final double stemX;
-    final double tipY;
-    if (stemUp) {
-      stemX = headLeft + Smufl.stemUpAnchorX * s;
-      final baseY = y - Smufl.stemUpAnchorY * s;
-      tipY = baseY - 3.2 * s;
-      canvas.drawLine(Offset(stemX, baseY), Offset(stemX, tipY), stemPaint);
-    } else {
-      stemX = headLeft + Smufl.stemDownAnchorX * s;
-      final baseY = y - Smufl.stemDownAnchorY * s;
-      tipY = baseY + 3.2 * s;
-      canvas.drawLine(Offset(stemX, baseY), Offset(stemX, tipY), stemPaint);
-    }
-
-    final flag = switch (fig.figure) {
-      NoteFigure.eighth => stemUp ? Smufl.flag8thUp : Smufl.flag8thDown,
-      NoteFigure.sixteenth => stemUp ? Smufl.flag16thUp : Smufl.flag16thDown,
-      _ => null,
-    };
-    if (flag != null) Smufl.draw(canvas, flag, stemX, tipY, s, color);
-  }
-
-  void _drawDots(
-    Canvas canvas,
-    int dots,
-    double x,
-    double y,
-    double s,
-    Color color,
-  ) {
-    for (var d = 0; d < dots; d++) {
-      Smufl.draw(
-        canvas,
-        Smufl.augmentationDot,
-        x + 0.35 * s + d * 0.6 * s,
-        y,
-        s,
-        color,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_LessonStaffPainter old) =>
-      old.clef != clef ||
-      old.keyFifths != keyFifths ||
-      old.time != time ||
-      !listEquals(old.elements, elements) ||
-      !mapEquals(old.elementColors, elementColors) ||
-      old.labels != labels ||
-      old.stacked != stacked ||
-      old.ghost != ghost ||
-      old.ghostColor != ghostColor ||
-      old.solfege != solfege ||
-      old.frenchRe != frenchRe;
 }

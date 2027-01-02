@@ -41,10 +41,10 @@
       {
         "type": "text",
         "text": {
-          "en": "Eight steps above middle C lives another C: same name, higher home. That distance is called an octave.",
-          "fr": "Huit degrés au-dessus du do central habite un autre do : même nom, maison plus haute. Cette distance s'appelle une octave.",
-          "es": "Ocho grados por encima del do central vive otro do: mismo nombre, casa más alta. Esa distancia se llama octava.",
-          "it": "Otto gradini sopra il do centrale abita un altro do: stesso nome, casa più in alto. Quella distanza si chiama ottava."
+          "en": "Go up from white key to white key: C, D, E, F, G, A, B… and here is C again, higher! From one C to the next is an octave.",
+          "fr": "Monte de touche blanche en touche blanche : do, ré, mi, fa, sol, la, si… et te revoilà sur un do, plus aigu ! D'un do au do suivant, il y a une octave.",
+          "es": "Sube de tecla blanca en tecla blanca: do, re, mi, fa, sol, la, si… ¡y otra vez do, más agudo! De un do al siguiente hay una octava.",
+          "it": "Sali di tasto bianco in tasto bianco: do, re, mi, fa, sol, la, si… ed ecco di nuovo un do, più acuto! Da un do al successivo c'è un'ottava."
         }
       },
       {
@@ -113,10 +113,10 @@
         "labels": "never",
         "notes": ["C4", "E4", "G4", "C5"],
         "prompt": {
-          "en": "Climb the arpeggio: C, E, G, then land on high C.",
-          "fr": "Grimpe l'arpège : do, mi, sol, puis pose-toi sur le do aigu.",
-          "es": "Sube el arpegio: do, mi, sol, y aterriza en el do agudo.",
-          "it": "Sali l'arpeggio: do, mi, sol, e atterra sul do acuto."
+          "en": "Play C, E, G, then the high C.",
+          "fr": "Joue do, mi, sol, puis le do aigu.",
+          "es": "Toca do, mi, sol y luego el do agudo.",
+          "it": "Suona do, mi, sol, poi il do acuto."
         }
       },
       {
@@ -134,10 +134,10 @@
       {
         "type": "text",
         "text": {
-          "en": "You found high C and learned the octave — two Cs, eight steps apart.",
-          "fr": "Tu as trouvé le do aigu et appris l'octave — deux do à huit degrés d'écart.",
-          "es": "Encontraste el do agudo y aprendiste la octava: dos do a ocho grados de distancia.",
-          "it": "Hai trovato il do acuto e imparato l'ottava: due do a otto gradini di distanza."
+          "en": "You can read the high C, in the third space. From a note to the same note higher up is an octave.",
+          "fr": "Tu sais lire le do aigu, dans le troisième interligne. D'une note à la même note plus haut, il y a une octave.",
+          "es": "Sabes leer el do agudo, en el tercer espacio. De una nota a la misma nota más arriba hay una octava.",
+          "it": "Sai leggere il do acuto, nel terzo spazio. Da una nota alla stessa nota più in alto c'è un'ottava."
         }
       }
     ]

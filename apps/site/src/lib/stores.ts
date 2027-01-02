@@ -1,5 +1,5 @@
 // The public distribution channels of each Cymbra app. One source: the home hub,
-// the product pages and the post-checkout `Downloads` block all read from here.
+// the product pages and the account page's `Downloads` block all read from here.
 //
 // Cymbra Music is live on both stores — the App Store record 6789557194 covers
 // iOS, iPadOS and macOS, so one link serves the three. Cymbra Lingua is live on the
@@ -35,7 +35,6 @@ export const LINGUA_FIREFOX_ANDROID = "https://addons.mozilla.org/android/addon/
 export const LINGUA_APP_STORE = "https://apps.apple.com/app/id6813053825";
 
 // The labels that differ by language; the store names do not.
-const DESKTOP_LABEL = "Windows / Linux";
 /** The Music page's download section, per language (`MusicDownloadsIsland`). */
 export const MUSIC_DESKTOP_DOWNLOADS: Record<Lang, string> = {
   fr: "/music#telecharger",
@@ -56,11 +55,6 @@ export function musicAppStores(): StoreLink[] {
     { label: "App Store (iOS, iPadOS, macOS)", href: MUSIC_APP_STORE, live: true },
     { label: "Google Play", href: MUSIC_GOOGLE_PLAY, live: true },
   ];
-}
-
-/** Where to get Cymbra Music, most-used platform first; the desktop button leads to the Music page's downloads. */
-export function musicStores(lang: Lang): StoreLink[] {
-  return [...musicAppStores(), { label: DESKTOP_LABEL, href: MUSIC_DESKTOP_DOWNLOADS[lang], live: true }];
 }
 
 /** Where to get Cymbra Lingua: its Safari app's one App Store record serves iPhone, iPad and Mac. */

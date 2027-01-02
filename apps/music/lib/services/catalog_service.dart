@@ -75,6 +75,13 @@ class CatalogHit {
   /// when the server recorded it as `unknown` (nothing is then shown).
   final ScoreInstrument? instrument;
 
+  /// The first notes as text (change: add-music-opening-notes), read by
+  /// `OpeningNotes.tryParse`; `null` when the server knows none.
+  final String? openingNotes;
+
+  /// Number of measures (change: extend-music-list-details); `null` when unknown.
+  final int? measureCount;
+
   const CatalogHit({
     required this.id,
     required this.license,
@@ -94,6 +101,8 @@ class CatalogHit {
     this.contributorCredit,
     this.hasPreview = false,
     this.instrument,
+    this.openingNotes,
+    this.measureCount,
   });
 }
 
@@ -129,6 +138,9 @@ class CatalogFilters {
     this.maxAmbitusSemitones,
     this.minBpm,
     this.maxBpm,
+    this.minKitPieces,
+    this.maxKitPieces,
+    this.hasOpenHiHat,
   });
 
   /// Instrument-family filter (change: add-drums-access): `null` = no
@@ -141,6 +153,24 @@ class CatalogFilters {
   final int? maxAmbitusSemitones;
   final int? minBpm;
   final int? maxBpm;
+
+  /// Pieces of the drum kit a score needs, both ends included, and whether its
+  /// hi-hat opens (change: extend-music-catalogue-filters).
+  final int? minKitPieces;
+  final int? maxKitPieces;
+  final bool? hasOpenHiHat;
+}
+
+/// One composer proposed while typing, whatever the spellings of the name
+/// (change: extend-music-catalogue-filters).
+class ComposerSuggestion {
+  const ComposerSuggestion({required this.name, required this.author});
+
+  /// The most frequent spelling, to show.
+  final String name;
+
+  /// What to search by, to find every spelling.
+  final String author;
 }
 
 abstract class CatalogService {
@@ -154,6 +184,13 @@ abstract class CatalogService {
     CatalogFilters filters,
     int limit,
     int offset,
+  });
+
+  /// At most five composers of [instrument]'s scores with a word beginning with
+  /// [text], the ones with the most scores first.
+  Future<List<ComposerSuggestion>> suggestComposers(
+    String text, {
+    ScoreInstrument? instrument,
   });
 
   /// Save a catalog score to the caller's library (idempotent).
@@ -190,6 +227,15 @@ abstract class CatalogService {
   Future<CatalogAccessState?> unlockForToday(String catalogId);
 }
 
+/// One catalog score by id (change: add-music-piece-lessons), for a lesson's
+/// piece step that names a catalogue piece. Its own seam, not a member of
+/// [CatalogService]: the many fakes of that seam never look a piece up, and
+/// `implements` would force each of them to carry a method they do not use.
+abstract class CatalogScoreLookup {
+  /// Throws when the id is unknown or the server unreachable.
+  Future<CatalogHit> getCatalogScore(String catalogId);
+}
+
 /// Map the wire access state (change: add-score-daily-access-rewards).
 CatalogAccessState accessStateFromWire(score.CatalogAccessState a) =>
     CatalogAccessState(
@@ -201,7 +247,6 @@ CatalogAccessState accessStateFromWire(score.CatalogAccessState a) =>
       daySlotCost: a.daySlotCost.toInt(),
       spendableBalance: a.spendableBalance.toInt(),
       subscriber: a.subscriber,
-      upsell: a.upsell,
       openedToday: List.unmodifiable(a.openedToday),
       paidToday: List.unmodifiable(a.paidToday),
     );
@@ -209,10 +254,49 @@ CatalogAccessState accessStateFromWire(score.CatalogAccessState a) =>
 /// Wire form of a [PracticeLevel] for the backend's `level` filter.
 String? _levelWire(PracticeLevel? level) => level?.name;
 
+/// The names of a piece in the app's languages, by language.
+Map<String, LocalizedName> localizedNamesFromWire(
+  Iterable<score.CatalogLocalizedName> names,
+) => {
+  for (final n in names)
+    n.lang: LocalizedName(
+      title: n.hasTitle() ? n.title : null,
+      composer: n.hasComposer() ? n.composer : null,
+    ),
+};
+
+/// A piece of the catalogue as the server describes it.
+CatalogHit catalogHitFromWire(score.CatalogHit h) => CatalogHit(
+  id: h.id,
+  title: h.hasTitle() ? h.title : null,
+  composer: h.hasComposer() ? h.composer : null,
+  localizedNames: localizedNamesFromWire(h.localizedNames),
+  level: h.hasLevel() ? practiceLevelFromWire(h.level) : null,
+  license: h.license,
+  source: h.source,
+  arranger: h.hasArranger() ? h.arranger : null,
+  minNoteValue: h.hasMinNoteValue() ? h.minNoteValue : null,
+  tempoBpm: h.hasTempoBpm() ? h.tempoBpm : null,
+  noteCount: h.hasNoteCount() ? h.noteCount : null,
+  lowestMidi: h.hasLowestMidi() ? h.lowestMidi : null,
+  highestMidi: h.hasHighestMidi() ? h.highestMidi : null,
+  timeSig: h.timeSig,
+  keyFifths: h.keyFifths,
+  contributorCredit: h.hasContributorCredit() && h.contributorCredit.isNotEmpty
+      ? h.contributorCredit
+      : null,
+  hasPreview: h.hasPreview,
+  instrument: scoreInstrumentFromWire(h.hasInstrument() ? h.instrument : null),
+  openingNotes: h.hasOpeningNotes() ? h.openingNotes : null,
+  measureCount: h.hasMeasureCount() && h.measureCount > 0
+      ? h.measureCount
+      : null,
+);
+
 /// Production [CatalogService] over the generated `ScoreServiceClient`. Protected
 /// calls run through [authedCall] so a stale access token is refreshed once and
 /// the call retried transparently (mirrors [GrpcScoreUploadService]).
-class GrpcCatalogService implements CatalogService {
+class GrpcCatalogService implements CatalogService, CatalogScoreLookup {
   GrpcCatalogService({
     required ClientChannel channel,
     required AuthedRunner authed,
@@ -223,41 +307,15 @@ class GrpcCatalogService implements CatalogService {
   final score.ScoreServiceClient _client;
   final AuthedRunner _authed;
 
-  Map<String, LocalizedName> _toNames(
-    Iterable<score.CatalogLocalizedName> names,
-  ) => {
-    for (final n in names)
-      n.lang: LocalizedName(
-        title: n.hasTitle() ? n.title : null,
-        composer: n.hasComposer() ? n.composer : null,
-      ),
-  };
-
-  CatalogHit _toHit(score.CatalogHit h) => CatalogHit(
-    id: h.id,
-    title: h.hasTitle() ? h.title : null,
-    composer: h.hasComposer() ? h.composer : null,
-    localizedNames: _toNames(h.localizedNames),
-    level: h.hasLevel() ? practiceLevelFromWire(h.level) : null,
-    license: h.license,
-    source: h.source,
-    arranger: h.hasArranger() ? h.arranger : null,
-    minNoteValue: h.hasMinNoteValue() ? h.minNoteValue : null,
-    tempoBpm: h.hasTempoBpm() ? h.tempoBpm : null,
-    noteCount: h.hasNoteCount() ? h.noteCount : null,
-    lowestMidi: h.hasLowestMidi() ? h.lowestMidi : null,
-    highestMidi: h.hasHighestMidi() ? h.highestMidi : null,
-    timeSig: h.timeSig,
-    keyFifths: h.keyFifths,
-    contributorCredit:
-        h.hasContributorCredit() && h.contributorCredit.isNotEmpty
-        ? h.contributorCredit
-        : null,
-    hasPreview: h.hasPreview,
-    instrument: scoreInstrumentFromWire(
-      h.hasInstrument() ? h.instrument : null,
-    ),
-  );
+  @override
+  Future<CatalogHit> getCatalogScore(String catalogId) =>
+      _authed((bearer) async {
+        final hit = await _client.getCatalogScore(
+          score.GetCatalogScoreRequest(catalogId: catalogId),
+          options: bearerOptions(bearer),
+        );
+        return catalogHitFromWire(hit);
+      });
 
   @override
   Future<CatalogSearchPage> search({
@@ -283,16 +341,34 @@ class GrpcCatalogService implements CatalogService {
         maxAmbitusSemitones: filters.maxAmbitusSemitones,
         minBpm: filters.minBpm,
         maxBpm: filters.maxBpm,
+        minKitPieces: filters.minKitPieces,
+        maxKitPieces: filters.maxKitPieces,
+        hasOpenHiHat: filters.hasOpenHiHat,
         limit: limit,
         offset: offset,
       ),
       options: bearerOptions(bearer),
     );
     return CatalogSearchPage(
-      hits: resp.hits.map(_toHit).toList(),
+      hits: resp.hits.map(catalogHitFromWire).toList(),
       nextOffset: resp.nextOffset,
       total: resp.total,
     );
+  });
+
+  @override
+  Future<List<ComposerSuggestion>> suggestComposers(
+    String text, {
+    ScoreInstrument? instrument,
+  }) => _authed((bearer) async {
+    final resp = await _client.suggestComposers(
+      score.SuggestComposersRequest(text: text, instrument: instrument?.name),
+      options: bearerOptions(bearer),
+    );
+    return [
+      for (final c in resp.composers)
+        ComposerSuggestion(name: c.name, author: c.author),
+    ];
   });
 
   @override
@@ -317,7 +393,7 @@ class GrpcCatalogService implements CatalogService {
       score.ListSavedCatalogScoresRequest(),
       options: bearerOptions(bearer),
     );
-    return resp.hits.map(_toHit).toList();
+    return resp.hits.map(catalogHitFromWire).toList();
   });
 
   @override
@@ -376,6 +452,15 @@ class GrpcCatalogService implements CatalogService {
 /// Production catalog-service provider. Override in tests with a fake.
 @Riverpod(keepAlive: true)
 CatalogService catalogService(Ref ref) => GrpcCatalogService(
+  channel: ref.watch(cymbraChannelProvider),
+  authed: ref.watch(authedRunnerProvider),
+  deadlines: ref.watch(rpcDeadlinesProvider),
+);
+
+/// Production single-score lookup (change: add-music-piece-lessons). Override
+/// in tests with a fake; a piece step that names a catalogue piece reads it.
+@Riverpod(keepAlive: true)
+CatalogScoreLookup catalogScoreLookup(Ref ref) => GrpcCatalogService(
   channel: ref.watch(cymbraChannelProvider),
   authed: ref.watch(authedRunnerProvider),
   deadlines: ref.watch(rpcDeadlinesProvider),
