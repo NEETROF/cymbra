@@ -194,6 +194,13 @@ const BRAND_ALT: Record<Lang, string> = {
 const share = image ?? { src: brandShare, alt: BRAND_ALT[lang] };
 const shareImage = await getImage({ src: share.src, width: 1200, height: 630, fit: 'cover', position: 'top', format: 'jpeg', quality: 82 });
 const shareUrl = new URL(shareImage.src, SITE).href;
+
+const THEME_SWITCH: Record<Lang, string> = {
+  fr: 'Changer de thème, clair ou sombre',
+  en: 'Switch between light and dark',
+  es: 'Cambiar entre claro y oscuro',
+  it: 'Passa dal chiaro allo scuro',
+};
 ---
 
 <!doctype html>
@@ -220,6 +227,28 @@ const shareUrl = new URL(shareImage.src, SITE).href;
     <meta property="og:image:alt" content={share.alt} />
     <meta name="twitter:card" content="summary_large_image" />
     {hreflangs.map((a) => <link rel="alternate" hreflang={a.lang} href={servedUrl(a.href)} />)}
+    {/* Before the first paint, so a page never flashes in the other look: the reader's choice,
+        kept on this device only, or the device's own setting, followed while none was made. */}
+    <script is:inline>
+      (() => {
+        const root = document.documentElement;
+        const device = matchMedia('(prefers-color-scheme: light)');
+        const kept = () => { try { return localStorage.getItem('cymbra-theme'); } catch { return null; } };
+        const show = () => {
+          const choice = kept();
+          root.dataset.theme = choice === 'light' || choice === 'dark' ? choice : device.matches ? 'light' : 'dark';
+        };
+        show();
+        device.addEventListener('change', show);
+        addEventListener('storage', show);
+        addEventListener('click', (event) => {
+          if (!(event.target instanceof Element) || !event.target.closest('.theme-switch')) return;
+          const next = root.dataset.theme === 'light' ? 'dark' : 'light';
+          root.dataset.theme = next;
+          try { localStorage.setItem('cymbra-theme', next); } catch { /* private window: this page only */ }
+        });
+      })();
+    </script>
   </head>
   <body class={theme}>
     <header class="site-header">
@@ -228,7 +257,7 @@ const shareUrl = new URL(shareImage.src, SITE).href;
         {/* Phones collapse the nav into the burger: the community button stays in
             the bar itself, outside the panel, so it is visible without a tap. */}
         {discordUrl && <a class="header-discord" href={discordUrl} rel="noopener">Discord</a>}
-        {/* The mobile menu is CSS-only — the layout ships no JS. A focusable
+        {/* The mobile menu is CSS-only: it works without script. A focusable
             checkbox drives the panel and the label is the visual target; every
             entry is a full page load, so navigating closes the menu for free. */}
         <input class="nav-toggle" type="checkbox" id="nav-toggle" aria-label="Menu" />
@@ -240,6 +269,10 @@ const shareUrl = new URL(shareImage.src, SITE).href;
           {discordUrl && <a class="nav-discord" href={discordUrl} rel="noopener">Discord</a>}
           {otherLocales.map((l) => <a href={l.href}>{l.label}</a>)}
         </nav>
+        <button class="theme-switch" type="button" aria-label={THEME_SWITCH[lang]} title={THEME_SWITCH[lang]}>
+          <svg class="sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
+          <svg class="moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" /></svg>
+        </button>
       </div>
     </header>
 

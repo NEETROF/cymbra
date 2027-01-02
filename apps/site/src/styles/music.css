@@ -24,12 +24,10 @@
   font: 400 1.125rem/1.55 "Instrument Sans", system-ui, sans-serif;
   overflow-x: clip;
 }
-@media (prefers-color-scheme: dark) {
-  .music {
-    --bg: #15121b; --surface: #1f1b28; --border: #3d364c; --text: #f5f0e6; --muted: #b8afc2;
-    --accent: #c6abff; --on-accent: #1d1230; --paper: #f7f1e3;
-    color-scheme: dark;
-  }
+:root[data-theme="dark"] .music {
+  --bg: #15121b; --surface: #1f1b28; --border: #3d364c; --text: #f5f0e6; --muted: #b8afc2;
+  --accent: #c6abff; --on-accent: #1d1230; --paper: #f7f1e3;
+  color-scheme: dark;
 }
 
 .music :is(h1, h2, h3) { margin: 0; font-family: var(--display); font-weight: 800; text-wrap: balance; }
