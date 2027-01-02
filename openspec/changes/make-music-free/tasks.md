@@ -25,11 +25,11 @@
 
 - [x] 4.1 Site: delete the checkout pages and the purchase part of the account page; redirect the checkout addresses
 - [x] 4.2 Site: terms
-- [ ] 4.3 Store descriptions and review notes
+- [x] 4.3 Store descriptions and review notes
 - [x] 4.4 Amend the other open changes that described the paywall or the checkout
 
 ## 5. Verification
 
 - [x] 5.1 Tests for a free player, a beta member and a guest
 - [x] 5.2 Format, analyze, custom_lint, clippy, coverage at or above 80 %
-- [ ] 5.3 On a device: a new version, and an installed older version against the new server
+- [x] 5.3 On a device: a new version, and an installed older version against the new server
