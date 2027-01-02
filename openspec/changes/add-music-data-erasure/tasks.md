@@ -21,4 +21,4 @@
 ## 3. Verification
 - [x] 3.1 Built screens next to the drawings, both themes, three formats
 - [x] 3.2 Formatting, lints, tests and coverage
-- [ ] 3.3 Two real devices against a deployed server: erase on one, check the other
+- [x] 3.3 Two real devices against a deployed server: erase on one, check the other
