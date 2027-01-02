@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.19.0](https://github.com/NEETROF/cymbra/compare/site-v0.18.0...site-v0.19.0) (2027-01-02)
+
+
+### Features
+
+* **music:** the redesigned, free Cymbra Music ([#1237](https://github.com/NEETROF/cymbra/issues/1237)) ([7fbcabc](https://github.com/NEETROF/cymbra/commit/7fbcabc159ce64a9ec4ab46878daa96373c2b36f))
+
 ## [0.18.0](https://github.com/NEETROF/cymbra/compare/site-v0.17.0...site-v0.18.0) (2026-12-26)
 
 
