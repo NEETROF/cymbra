@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.41.0](https://github.com/NEETROF/cymbra/compare/music-v1.40.0...music-v1.41.0) (2027-01-02)
+
+
+### Features
+
+* **music:** the redesigned, free Cymbra Music ([#1237](https://github.com/NEETROF/cymbra/issues/1237)) ([7fbcabc](https://github.com/NEETROF/cymbra/commit/7fbcabc159ce64a9ec4ab46878daa96373c2b36f))
+
+
+### Bug Fixes
+
+* **music:** stop the notes when the player is left while it plays ([#1190](https://github.com/NEETROF/cymbra/issues/1190)) ([b2bc165](https://github.com/NEETROF/cymbra/commit/b2bc165d894ed13b59bd04d0f0b6e8e5df5067aa))
+
 ## [1.40.0](https://github.com/NEETROF/cymbra/compare/music-v1.39.3...music-v1.40.0) (2026-12-26)
 
 
