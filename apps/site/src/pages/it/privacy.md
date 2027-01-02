@@ -144,6 +144,8 @@ caricare i tuoi contenuti. Per questo, in aggiunta al §2, trattiamo:
 | File caricati (spartiti, suoni di pianoforte / *soundfont*) | tu | fornire le funzioni di riproduzione e di pratica |
 | Metadati associati (nome del file, attestazione di origine, marcatura temporale) | tu | gestione e tracciabilità dei tuoi contenuti |
 
+- **Microfono**: se scegli di suonare con il microfono, il suono viene analizzato sul tuo dispositivo per
+  riconoscere le note. Non viene né registrato né inviato.
 - **Base giuridica**: esecuzione del contratto (fornitura della funzionalità).
 - **Conservazione della tua pratica**: finché esiste il tuo account, o finché non scegli
   *Cancella i miei dati di Music* nelle impostazioni dell'applicazione. Questa cancellazione

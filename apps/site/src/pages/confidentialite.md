@@ -143,6 +143,8 @@ téléverser vos propres contenus. À ce titre, en complément du §2, nous trai
 | Fichiers téléversés (partitions, sons de piano / *soundfonts*) | vous | fournir les fonctions de lecture et de pratique |
 | Métadonnées associées (nom du fichier, attestation d'origine, horodatage) | vous | gestion et traçabilité de vos contenus |
 
+- **Microphone** : si vous choisissez de jouer au micro, le son est analysé sur votre appareil pour
+  reconnaître les notes. Il n'est ni enregistré ni envoyé.
 - **Base légale** : exécution du contrat (fourniture de la fonctionnalité).
 - **Conservation de votre pratique** : tant que votre compte existe, ou jusqu'à ce que vous
   choisissiez *Effacer mes données Music* dans les réglages de l'application. Cet effacement
